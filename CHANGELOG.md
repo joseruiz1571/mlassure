@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No code changed. Documentation of one live run.
+
+### Verified
+
+- One live `PoC-10.2` run on 2026-12-03 over the clean Proof-of-Control fixture, using the README's full-run command. Verdict `satisfied`; all five cited evidence items were retrieved in that run; `verify-bundle` exited 0. This covers one operator-supplied fixture stream. It is not a conformance claim about any system.
+
+### Known issues
+
+- The report does not record the served model ID or the token usage, although the README says it does. The provider returns both; nothing copies them onto the report. Found by the live run, not fixed.
+
 ## [0.6.0] - 2026-11-22
 
 Releases the work that had been on `main` since October: the generic evidence provider (M8a), the Proof-of-Control control family (M8b), the red-team follow-ups (M8c) and the Rekor time anchor (M9). No code changed between the last merge and this tag. Not yet done: a live `PoC-10.2` run.

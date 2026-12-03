@@ -70,6 +70,8 @@ bun run dev -- assess \
 
 Every report now records what produced it: the model alias requested, the dated snapshot ID Anthropic actually served, the configured temperature, per-run token usage, the replica index under `--repeat`, and each control's exact intent text as given to the agent. A verdict you can't reproduce is a verdict you can't defend; these fields are what a second run needs to be a fair comparison.
 
+**Known gap (found 2026-12-03):** the live `PoC-10.2` run's report holds the requested model alias, the temperature and the control intent, but not the served model ID or the token usage named above. The provider returns both and nothing copies them onto the report. Not fixed; the project is paused.
+
 ---
 
 ## Docker
@@ -273,7 +275,7 @@ M3a added SC-7, RA-3, and CA-7 by reusing existing collectors and patterns — z
 
 **Paused at 0.6.0 as a supporting project.** It is maintained when [Colophon](https://github.com/joseruiz1571/colophon) or the [control-wording study](https://github.com/joseruiz1571/control-wording-study) needs it, and it takes bug fixes. No feature work is scheduled.
 
-Shipped through 0.6.0: citation guard, evidence store, agent loop, OSCAL Assessment Results, auditor narrative, eight NIST SP 800-53 controls, attestation and deterministic bypasses, Docker, tag provenance, the custody chain (standalone spec, conformance vectors, Proof-of-Control crosswalk), the generic evidence provider, the Proof-of-Control control family, and the Rekor time anchor (claim CC-4). Not done: a live `PoC-10.2` run. M4 (live AWS read-only provider) is post-1.0. Milestone write-up: [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
+Shipped through 0.6.0: citation guard, evidence store, agent loop, OSCAL Assessment Results, auditor narrative, eight NIST SP 800-53 controls, attestation and deterministic bypasses, Docker, tag provenance, the custody chain (standalone spec, conformance vectors, Proof-of-Control crosswalk), the generic evidence provider, the Proof-of-Control control family, and the Rekor time anchor (claim CC-4). One live `PoC-10.2` run was made on 2026-12-03 over the clean fixture stream: verdict `satisfied`, bundle verified, served model and token usage not recorded (see the known gap under [Reproducibility flags](#reproducibility-flags-040)). It is one operator-supplied fixture stream, not a conformance claim about any system, and it was not repeated. Not done: repeating that run, and a live run over any stream that is not the clean fixture. M4 (live AWS read-only provider) is post-1.0. Milestone write-up: [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
 
 | Milestone | Status |
 |-----------|--------|
@@ -287,10 +289,10 @@ Shipped through 0.6.0: citation guard, evidence store, agent loop, OSCAL Assessm
 | M3e: Docker packaging | Shipped, live-verified (2026-07-23) |
 | M3f: tag provenance (directional migration records, authority-controlled) | Shipped, unit-verified (2026-07-22) |
 | M3g: custody chain (evidence bundle, verify-bundle, Cosign signing) | Shipped, live-verified (2026-07-22) |
-| 0.4.0: reproducibility flags + run metadata (model/temperature/repeat, served-model + usage capture, control intent on reports) | Shipped, unit-verified (2026-08-30) |
+| 0.4.0: reproducibility flags + run metadata (model/temperature/repeat, served-model + usage capture, control intent on reports) | Shipped, unit-verified (2026-08-30); served model and usage reach the provider result but not the report (found 2026-12-03, not fixed) |
 | 0.5.0 / M5–M7: release hygiene, custody chain [`SPEC.md`](SPEC.md) + conformance vectors + strict-parse and algorithm-id checks, [Proof-of-Control crosswalk](docs/proof-of-control.md) | Shipped, unit-verified (2026-09-25) |
 | M8a: generic `EvidenceProvider` (SageMaker becomes one family; behavior unchanged) | Shipped v0.6.0 (PR #3) |
-| M8b: Proof-of-Control control family (six controls over an evidence-token stream; see [Assessing Proof-of-Control evidence](#assessing-proof-of-control-evidence)) | Shipped v0.6.0 (PR #4), unit-verified; no live `PoC-10.2` run yet |
+| M8b: Proof-of-Control control family (six controls over an evidence-token stream; see [Assessing Proof-of-Control evidence](#assessing-proof-of-control-evidence)) | Shipped v0.6.0 (PR #4), unit-verified; one live `PoC-10.2` run over the clean fixture (2026-12-03), served model and token usage not recorded |
 | M8c: red-team follow-ups (uncited conformance verdicts refused, scope on PoC reports, windowed sequences) | Shipped v0.6.0 (PR #7) |
 | M9: Rekor time anchor (`rekor.json`, `verify-bundle --rekor`, claim CC-4). Not a Tier 3 custody claim and not Proof-of-Control | Shipped v0.6.0, unit-verified against a recorded public-log entry (2026-10-06) |
 | M4: live AWS read-only provider | Post-1.0 — deferred 2026-08-14: the demand story is OSCAL/ISO 42001-shaped, not AWS-shaped |

@@ -5,7 +5,7 @@ phase: complete
 progress: 79/79
 mode: algorithm
 started: 2026-09-25T07:30:00Z
-updated: 2026-11-22T15:30:00Z
+updated: 2026-12-03T15:00:00Z
 project: mlassure
 principal_stated_goal: "pick up mlassure, chart a course forward to 1.0 within the context of my other relevant work, im going to bed, don't stop to ask for permissions, push ahead as much as possible, leave me a list of blockers i need to help with, you have 4 hours to reflect, pick and direction, polan out the work, and move forward, the linux foundaiton ltds proof of control work and repository is really relevant here"
 principal_stated_goal_source: prompt
@@ -1292,7 +1292,7 @@ Read for this design: `schema/poc-evidence.schema.json`, `schema/README.md`, `ch
 - [x] ISC-M8b-6: control `PoC-7.7.5` (deterministic): a stream with no duplicate keys is `satisfied`; one duplicate key anywhere is `not-satisfied` naming the key, path and record. Falsifier: fixture streams. (after: ISC-M8b-2) — evidence: `poc-evidence.test.ts` verdict matrix for PoC-7.7.5
 - [x] ISC-M8b-7: control `PoC-7.6.2` (deterministic): per `agent_id`, `step_index` starts at 0 and rises by exactly 1; deleting one record from the clean stream gives `not-satisfied` naming the gap; a repeated or descending index gives `not-satisfied`; an empty stream gives `insufficient-evidence`. Falsifier: fixture streams, including the delete-one case the standard's auditor-evidence text describes. (after: ISC-M8b-2) — evidence: `poc-evidence.test.ts` verdict matrix for PoC-7.6.2 (gap, repeat, descending, empty)
 - [x] ISC-M8b-8: control `PoC-7.3.2` (attestation) returns `insufficient-evidence` with zero LLM calls and zero collector calls. Falsifier: counting LLM and provider. (after: ISC-M8b-1) — evidence: `poc-evidence.test.ts` attestation: zero LLM calls, zero collector calls
-- [x] ISC-M8b-9: control `PoC-10.2` (synthesis) runs the agent loop over the disclosure collector and cites only retrieved evidence; proven with a scripted LLM. A live run is `[DEFERRED-VERIFY]` when no API key is present. Falsifier: unit test; citation guard rejects a phantom id. (after: ISC-M8b-1) — evidence: `poc-evidence.test.ts` scripted-LLM run + CitationError on a phantom id. Live run [DEFERRED-VERIFY]: needs an API key; follow-up is a live `--bundle` run of the PoC control set
+- [x] ISC-M8b-9: control `PoC-10.2` (synthesis) runs the agent loop over the disclosure collector and cites only retrieved evidence; proven with a scripted LLM. A live run is `[DEFERRED-VERIFY]` when no API key is present. Falsifier: unit test; citation guard rejects a phantom id. (after: ISC-M8b-1) — evidence: `poc-evidence.test.ts` scripted-LLM run + CitationError on a phantom id. Live `--bundle` run of the PoC control set made 2026-12-03, no longer deferred; result and gaps under "Live PoC-10.2 run (2026-12-03)" below
 - [x] ISC-M8b-10: prompts are family-supplied: the SageMaker snapshot sha256 `03e4bb61…` still reproduces, and no PoC prompt, tool description or code-generated rationale (the attestation bypass text included) contains "AWS", "SageMaker", "model" as the subject, or "endpoint". Falsifier: `shasum`; grep over a PoC prompt capture. (after: ISC-M8b-1) — evidence: snapshot re-run hashes to 03e4bb61…; `fixtures/parity/poc-llm-inputs.json` pinned; vocabulary tests in `poc-evidence.test.ts`
 - [x] ISC-M8b-11: every control in `fixtures/controls/poc-c7-subset.yaml` has an `intent` stating an artifact-level property and a `notAssessed` line naming what the requirement asks that mlassure did not assess; the narrative and OSCAL outputs carry it, and a nist-subset run gains no new key, prop or line. Falsifier: Read; grep the rendered outputs; an absence test on nist-subset output. (after: ISC-M8b-4) — evidence: `poc-outputs.test.ts` "M8b adds nothing to a nist-subset run's outputs"; narrative + OSCAL rendered from the 0.5.0 positive vector's report on pre-M8 `main` (831d10b) and on dd9bc52 are identical after UUID/timestamp normalisation
 - [x] ISC-M8b-12: the OSCAL AR produced from a PoC run validates against NIST's 1.1.2 schema, including the control-id token form for ids like `PoC-7.7.1`. Falsifier: the existing schema test over the new output. (after: ISC-M8b-4) — evidence: `oscal-ar.schema.test.ts` "the AR from a full PoC fixture run validates…"
@@ -1329,7 +1329,7 @@ Read for this design: `schema/poc-evidence.schema.json`, `schema/README.md`, `ch
 
 ## Not yet verified (M8b)
 
-- A live run of PoC-10.2 and of the CLI `--live` path for a PoC target. The Anthropic provider needs a key at construction even when no LLM control runs.
+- Closed 2026-12-03 for one run: a live run of PoC-10.2 and of the CLI live path for a PoC target (see "Live PoC-10.2 run (2026-12-03)"). Still true: the Anthropic provider needs a key at construction even when no LLM control runs.
 - The Docker build.
 - CLI help text still says "Assess a target model"; left alone because changing it changes SageMaker CLI output.
 
@@ -1464,6 +1464,35 @@ No source file changed. The release covers what was already merged on `main`: M8
 
 ### Not yet verified (0.6.0)
 
-- A live `PoC-10.2` run. The release notes and the README say so.
+- Closed 2026-12-03 for one run: a live `PoC-10.2` run. It was not done at the 0.6.0 release, and the release notes still say so correctly.
 - The Docker image was not rebuilt for this release.
 - Everything listed under "Not yet verified (M9)" above still stands.
+
+## Live PoC-10.2 run (2026-12-03)
+
+One run, not repeated, made at commit `496a646` with the README's full-run command. No source file, prompt or fixture was changed before or after it. Sources: "run" is the CLI output or `report.json`, "check" is a probe run on that output afterwards, "reading" is an interpretation by the DA. `out/` is gitignored and the README says never to commit a bundle, so the bundle is held locally and a reader of this repo cannot replay it.
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Run at | 2026-12-03T14:56:52.921Z | run |
+| Model requested | `claude-sonnet-4-6`, temperature 0.1 | run |
+| Model actually served | not recorded | run |
+| Token usage and cost | not recorded, so not stated | run |
+| `PoC-10.2` verdict | `satisfied`, 2 iterations, citation guard did not refuse | run |
+| Citations | 5 cited, all 5 retrieved by that control in that run; payload sha256 values recompute; record text equals the fixture lines | check |
+| Other controls | `PoC-7.7.1`, `7.7.3`, `7.7.5`, `7.6.2` `satisfied`; `PoC-7.3.2` `insufficient-evidence` by design | run |
+| Bundle | 24 files, `verify-bundle` exit 0, root `7fd73ce547d298f7e481382057df88293f14a4444c95eb47b9812810e4a0d3fd`, unsigned | run |
+
+### Criteria
+
+- [x] ISC-L1-1: `PoC-10.2` is assessed once by a real Anthropic model over the clean Proof-of-Control fixture and the OSCAL results, narrative and bundle are written. Falsifier: CLI exit code and the files. Evidence: exit 0; `out/poc-results.json`, `out/poc-report.md`, the bundle (held locally)
+- [x] ISC-L1-2: `verify-bundle` on that bundle exits 0, and every citation in the `PoC-10.2` verdict is evidence retrieved in that run. Falsifier: exit code; set comparison over `report.json`. Evidence: the table above
+- [ ] ISC-L1-3: the report records the model actually served and the token usage. Falsifier: search `report.json`. Evidence against: the only LLM fields are `llmModel` (the requested alias) and `llmTemperature`. `AnthropicProvider.complete` returns `model` and `usage`; no reader of either was found in `src/agent`, `src/runner` or `src/cli`. The README claims otherwise. Not fixed: the project is paused and the owner asked for a report only
+- [x] ISC-L1-4: README, CHANGELOG and this file say what the run verified and what it did not, with no conformance claim. Falsifier: Read. Evidence: this change
+
+### What the run does not show
+
+- That the judgment is right, or that it would repeat. One run, no second model, no human review of the verdict.
+- Anything about a real system. The disclosure is a fictional deployment, and signatures were not verified.
+- Reading, two slips in the model's rationale that the citation guard cannot catch, because it checks that evidence was retrieved and not that it was read correctly. (1) It gives record 1's digest algorithm as `sha-384`; that record's attestation measurement is `sha-384` and its other digests are `sha-256`. (2) It maps the `sha-256` digests to M-4 as well as M-3; the disclosure names SHA-256 only for M-3 under RC-2, and no SHA-256 assumption is listed for M-4 under RC-3.
+- Reading, the intent asks for assumptions "matched one-to-one" with mechanisms, while M-2, M-3 and M-5 each carry two or three assumptions. The verdict calls this one-to-one. Whether the fixture meets that wording is the owner's question.
