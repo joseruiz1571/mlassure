@@ -70,7 +70,7 @@ bun run dev -- assess \
 
 Every report now records what produced it: the model alias requested, the dated snapshot ID Anthropic actually served, the configured temperature, per-run token usage, the replica index under `--repeat`, and each control's exact intent text as given to the agent. A verdict you can't reproduce is a verdict you can't defend; these fields are what a second run needs to be a fair comparison.
 
-**Known gap (found 2026-12-03):** the live `PoC-10.2` run's report holds the requested model alias, the temperature and the control intent, but not the served model ID or the token usage named above. The provider returns both and nothing copies them onto the report. Not fixed; the project is paused.
+**Gap found 2026-12-03, fixed on `main` after 0.6.0:** the live `PoC-10.2` run's report holds the requested model alias, the temperature and the control intent, but not the served model ID or the token usage named above. The provider returned both and nothing copied them onto the report. The report now carries `llmServedModels` and `llmUsage`, for the run and for each control the model judged, whenever the provider reports them. This is unit-tested with a scripted model. No live run has been made since the fix, so no real report showing the two fields exists yet, and the 0.6.0 release does not have them.
 
 ---
 
@@ -289,7 +289,7 @@ Shipped through 0.6.0: citation guard, evidence store, agent loop, OSCAL Assessm
 | M3e: Docker packaging | Shipped, live-verified (2026-07-23) |
 | M3f: tag provenance (directional migration records, authority-controlled) | Shipped, unit-verified (2026-07-22) |
 | M3g: custody chain (evidence bundle, verify-bundle, Cosign signing) | Shipped, live-verified (2026-07-22) |
-| 0.4.0: reproducibility flags + run metadata (model/temperature/repeat, served-model + usage capture, control intent on reports) | Shipped, unit-verified (2026-08-30); served model and usage reach the provider result but not the report (found 2026-12-03, not fixed) |
+| 0.4.0: reproducibility flags + run metadata (model/temperature/repeat, served-model + usage capture, control intent on reports) | Shipped, unit-verified (2026-08-30); served model and usage did not reach the report through 0.6.0 (found 2026-12-03; fixed on `main`, unit-tested, not yet seen in a live report) |
 | 0.5.0 / M5–M7: release hygiene, custody chain [`SPEC.md`](SPEC.md) + conformance vectors + strict-parse and algorithm-id checks, [Proof-of-Control crosswalk](docs/proof-of-control.md) | Shipped, unit-verified (2026-09-25) |
 | M8a: generic `EvidenceProvider` (SageMaker becomes one family; behavior unchanged) | Shipped v0.6.0 (PR #3) |
 | M8b: Proof-of-Control control family (six controls over an evidence-token stream; see [Assessing Proof-of-Control evidence](#assessing-proof-of-control-evidence)) | Shipped v0.6.0 (PR #4), unit-verified; one live `PoC-10.2` run over the clean fixture (2026-12-03), served model and token usage not recorded |
