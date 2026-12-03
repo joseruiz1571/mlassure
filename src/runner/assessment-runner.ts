@@ -108,6 +108,28 @@ export type ControlResult = {
    * recorded provenance — outputs are strictly additive on this field.
    */
   tagProvenance?: TagProvenanceRecord[];
+  /**
+   * Model ids the provider reported serving for this control's LLM calls
+   * (a dated snapshot, where the requested id was an alias). Present only
+   * when the agent loop ran and the provider reported one.
+   */
+  llmServedModels?: string[];
+  /**
+   * Token usage the provider reported for this control's LLM calls. Present
+   * only when at least one call reported usage. No cost is derived from it.
+   */
+  llmUsage?: LlmUsage;
+};
+
+/**
+ * Token counts summed over the calls that reported usage. When
+ * `callsReportingUsage` is less than `calls`, the counts are a partial sum.
+ */
+export type LlmUsage = {
+  calls: number;
+  callsReportingUsage: number;
+  inputTokens: number;
+  outputTokens: number;
 };
 
 /**
@@ -151,6 +173,17 @@ export type AssessmentReport = {
    * valid value. Filled by the CLI; optional for the same reason as llmModel.
    */
   llmTemperature?: number;
+  /**
+   * Distinct model ids the provider reported serving across the run, in
+   * first-seen order. Filled by runAssessment from each call's result;
+   * absent when no call reported one (code-determined runs, test doubles).
+   */
+  llmServedModels?: string[];
+  /**
+   * Token usage summed across the run's LLM calls. Absent when no call
+   * reported usage. No cost is derived from it.
+   */
+  llmUsage?: LlmUsage;
   /**
    * 1-based replica index when --repeat N is used. Absent on single runs.
    */
@@ -246,10 +279,31 @@ export async function runAssessment(
   const evidenceScope = familyScoped ? provider.wording?.evidenceScope : undefined;
 
   const results: ControlResult[] = [];
+  const runServedModels: string[] = [];
+  const runUsage: LlmUsage = { calls: 0, callsReportingUsage: 0, inputTokens: 0, outputTokens: 0 };
 
   for (const control of controlSet.controls) {
-    const { judgment, store, iterations, calledCollectors, citedCollectors } =
+    const { judgment, store, iterations, calledCollectors, citedCollectors, llm: llmRecord } =
       await assessControl(control, target, provider, llm);
+    const servedModels = llmRecord?.servedModels ?? [];
+    for (const m of servedModels) {
+      if (!runServedModels.includes(m)) runServedModels.push(m);
+    }
+    const controlUsage: LlmUsage | undefined =
+      llmRecord !== undefined && llmRecord.callsReportingUsage > 0
+        ? {
+            calls: llmRecord.calls,
+            callsReportingUsage: llmRecord.callsReportingUsage,
+            inputTokens: llmRecord.inputTokens,
+            outputTokens: llmRecord.outputTokens,
+          }
+        : undefined;
+    if (llmRecord !== undefined) runUsage.calls += llmRecord.calls;
+    if (controlUsage !== undefined) {
+      runUsage.callsReportingUsage += controlUsage.callsReportingUsage;
+      runUsage.inputTokens += controlUsage.inputTokens;
+      runUsage.outputTokens += controlUsage.outputTokens;
+    }
     const cited = new Set(judgment.evidenceCited);
     const citedEvidence: CitedEvidence[] = store
       .bundle()
@@ -291,6 +345,8 @@ export async function runAssessment(
       ...(control.tagProvenance !== undefined
         ? { tagProvenance: control.tagProvenance.map((r) => ({ ...r })) }
         : {}),
+      ...(servedModels.length > 0 ? { llmServedModels: [...servedModels] } : {}),
+      ...(controlUsage !== undefined ? { llmUsage: controlUsage } : {}),
     });
   }
 
@@ -300,6 +356,8 @@ export async function runAssessment(
     controlSetVersion: controlSet.version,
     runAt: new Date().toISOString(),
     results,
+    ...(runServedModels.length > 0 ? { llmServedModels: runServedModels } : {}),
+    ...(runUsage.callsReportingUsage > 0 ? { llmUsage: runUsage } : {}),
     ...(reportFamily !== undefined ? { family: reportFamily } : {}),
     ...(evidenceScope !== undefined ? { evidenceScope } : {}),
   };

@@ -52,6 +52,17 @@ export function terminalReportLines(report: AssessmentReport): string[] {
     }
   }
 
+  // Present only when the provider reported them, so a summary built from a
+  // report without these fields is unchanged.
+  if (report.llmServedModels !== undefined) {
+    lines.push(`\n  Model served: ${report.llmServedModels.join(", ")}`);
+  }
+  if (report.llmUsage !== undefined) {
+    const u = report.llmUsage;
+    const partial = u.callsReportingUsage < u.calls ? ` (reported by ${u.callsReportingUsage} of them)` : "";
+    lines.push(`  Tokens: ${u.inputTokens} in, ${u.outputTokens} out over ${u.calls} LLM calls${partial}`);
+  }
+
   lines.push(`\n${"─".repeat(72)}\n`);
   return lines;
 }

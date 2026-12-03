@@ -5,7 +5,7 @@ phase: complete
 progress: 79/79
 mode: algorithm
 started: 2026-09-25T07:30:00Z
-updated: 2026-12-03T15:00:00Z
+updated: 2026-12-03T15:30:00Z
 project: mlassure
 principal_stated_goal: "pick up mlassure, chart a course forward to 1.0 within the context of my other relevant work, im going to bed, don't stop to ask for permissions, push ahead as much as possible, leave me a list of blockers i need to help with, you have 4 hours to reflect, pick and direction, polan out the work, and move forward, the linux foundaiton ltds proof of control work and repository is really relevant here"
 principal_stated_goal_source: prompt
@@ -1487,7 +1487,7 @@ One run, not repeated, made at commit `496a646` with the README's full-run comma
 
 - [x] ISC-L1-1: `PoC-10.2` is assessed once by a real Anthropic model over the clean Proof-of-Control fixture and the OSCAL results, narrative and bundle are written. Falsifier: CLI exit code and the files. Evidence: exit 0; `out/poc-results.json`, `out/poc-report.md`, the bundle (held locally)
 - [x] ISC-L1-2: `verify-bundle` on that bundle exits 0, and every citation in the `PoC-10.2` verdict is evidence retrieved in that run. Falsifier: exit code; set comparison over `report.json`. Evidence: the table above
-- [ ] ISC-L1-3: the report records the model actually served and the token usage. Falsifier: search `report.json`. Evidence against: the only LLM fields are `llmModel` (the requested alias) and `llmTemperature`. `AnthropicProvider.complete` returns `model` and `usage`; no reader of either was found in `src/agent`, `src/runner` or `src/cli`. The README claims otherwise. Not fixed: the project is paused and the owner asked for a report only
+- [x] ISC-L1-3: the report records the model actually served and the token usage. Falsifier: search `report.json`. Evidence against: the only LLM fields are `llmModel` (the requested alias) and `llmTemperature`. `AnthropicProvider.complete` returns `model` and `usage`; no reader of either was found in `src/agent`, `src/runner` or `src/cli`. The README claims otherwise. Not fixed in that run's PR: the owner had asked for a report only. Fixed afterwards on his word (see "Served model and usage on the report" below). Closed 2026-12-03 by the live run on the fix, which shows the two fields (see "Live run on the fix" below)
 - [x] ISC-L1-4: README, CHANGELOG and this file say what the run verified and what it did not, with no conformance claim. Falsifier: Read. Evidence: this change
 
 ### What the run does not show
@@ -1496,3 +1496,48 @@ One run, not repeated, made at commit `496a646` with the README's full-run comma
 - Anything about a real system. The disclosure is a fictional deployment, and signatures were not verified.
 - Reading, two slips in the model's rationale that the citation guard cannot catch, because it checks that evidence was retrieved and not that it was read correctly. (1) It gives record 1's digest algorithm as `sha-384`; that record's attestation measurement is `sha-384` and its other digests are `sha-256`. (2) It maps the `sha-256` digests to M-4 as well as M-3; the disclosure names SHA-256 only for M-3 under RC-2, and no SHA-256 assumption is listed for M-4 under RC-3.
 - Reading, the intent asks for assumptions "matched one-to-one" with mechanisms, while M-2, M-3 and M-5 each carry two or three assumptions. The verdict calls this one-to-one. Whether the fixture meets that wording is the owner's question.
+
+## Served model and usage on the report (2026-12-03)
+
+Jose approved fixing the bug the live run found, the same day, in his words "yes proceed". Bug-fix maintenance on a paused project; no release, no tag.
+
+The agent loop now keeps what each LLM call's result says about the model served and the tokens used, and the runner copies it onto the control result and the report. The fields are optional and appear only when the provider reports them. Narrative, OSCAL, prompts, the bundle format and SPEC.md are untouched.
+
+### Criteria
+
+- [x] ISC-U1-1: a run whose provider reports a model ID and usage on every call yields `llmServedModels` and `llmUsage` on the judged control and on the report, with token counts summed. Falsifier: unit test with a scripted model. Evidence: `src/runner/llm-run-record.test.ts`, first case
+- [x] ISC-U1-2: a code-determined control carries neither field, and a provider that reports neither leaves the report's and the control's key sets unchanged. Falsifier: `in` checks on both objects; the existing nist-subset absence tests unmodified. Evidence: same file, cases two and three; full suite green with no pre-existing test edited
+- [x] ISC-U1-3: usage reported by only some calls is recorded as a partial sum with the count of reporting calls beside it, never as a total. Falsifier: unit test. Evidence: same file, case four
+- [x] ISC-U1-4: the tests fail when the agent-loop change is removed. Falsifier: stash `src/agent/agent.ts` and run them. Evidence: 3 of 5 fail and typecheck exits 2; restored, 5 pass
+- [x] ISC-U1-5: README and CHANGELOG say what is fixed, that it is unit-tested only, and that 0.6.0 does not have it. Falsifier: Read. Evidence: this change
+- [x] ISC-U1-6: a live report shows the served model ID and token usage. Falsifier: search a live run's `report.json`. Evidence: "Live run on the fix (2026-12-03)" below. The run was approved by the owner
+
+### Not yet verified
+
+- Closed 2026-12-03 for one model and one run: Anthropic's API returned the fields in the shape the provider maps, observed end to end (see "Live run on the fix" below).
+- Usage of a run that ends in an error. No report is written, so nothing is recorded.
+
+## Live run on the fix (2026-12-03)
+
+One run, not repeated, made at commit `1729184` on branch `fix/record-served-model-and-usage` with the README's full-run command. No source, prompt or fixture was changed before or after it. Sources: "run" is the CLI output, "check" is a probe on the bundle's `report.json` afterwards, "reading" is an interpretation by the DA. The bundle is held locally because `out/` is gitignored, so a reader of this repo cannot replay it.
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Run at | 2026-12-03T15:20:07.460Z | run |
+| Model requested | `claude-sonnet-4-6`, temperature 0.1 | check |
+| `llmServedModels` on the report | `["claude-sonnet-4-6"]` | check |
+| `llmUsage` on the report | `calls` 2, `callsReportingUsage` 2, `inputTokens` 9438, `outputTokens` 1755 | check |
+| Same two fields on `PoC-10.2` | present, same values | check |
+| Same two fields on the other five controls | absent on all five | check |
+| Terminal summary | `Model served: claude-sonnet-4-6` and `Tokens: 9438 in, 1755 out over 2 LLM calls` | run |
+| `PoC-10.2` verdict | `satisfied`, 2 iterations, the same as the first live run | run |
+| Citations | 5 cited, all 5 retrieved by that control in that run; payload sha256 values recompute; text equals the fixtures | check |
+| Other controls | same verdicts as the first live run | run |
+| Bundle | 24 files, `verify-bundle` exit 0, root `47781b7ff36c4c81c29400dca7e5c459db32c1dfd5331a0b5c8b75809ec4eecc`, unsigned | run |
+
+### What the run does not show
+
+- A dated snapshot ID. The served model came back as the same string as the requested alias (check). Reading: the README's "dated snapshot ID" wording describes what the provider may return, and it did not for this model in this run.
+- Repeatability. Two runs agree on the verdict, over one fixture and one model.
+- The partial-usage path, where only some calls report usage. Both calls reported it, so that path is unit-tested only.
+- That the judgment is right. Reading: the rationale still calls the matching "one-to-one" while listing two assumptions for M-2, two for M-3 and three for M-5. It does not repeat the first run's link from `sha-256` to M-4. The question of whether the fixture meets the wording stays with the owner.

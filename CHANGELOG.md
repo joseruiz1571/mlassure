@@ -7,15 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No code changed. Documentation of one live run.
+Two live runs documented, and the bug the first one found fixed.
+
+### Fixed
+
+- The report now records the model ID the provider says it served (`llmServedModels`) and the token usage it reports (`llmUsage`), for the run and for each control the model judged. Both are present only when the provider reports them, so a report from a code-determined run or a test double keeps its key set. Token counts are sums over the calls that reported usage, with the number of such calls beside them. No cost is derived. The terminal summary prints both when present. Unit-tested with a scripted model, and seen in one live report (below).
 
 ### Verified
 
 - One live `PoC-10.2` run on 2026-12-03 over the clean Proof-of-Control fixture, using the README's full-run command. Verdict `satisfied`; all five cited evidence items were retrieved in that run; `verify-bundle` exited 0. This covers one operator-supplied fixture stream. It is not a conformance claim about any system.
+- A second live run the same day, on the fix, over the same fixture. The report and the `PoC-10.2` result carry `llmServedModels` and `llmUsage`; the code-determined controls carry neither. Verdict `satisfied`; `verify-bundle` exited 0. The provider reported serving `claude-sonnet-4-6`, the requested alias itself and not a dated snapshot ID. Same limits as the first run.
 
 ### Known issues
 
-- The report does not record the served model ID or the token usage, although the README says it does. The provider returns both; nothing copies them onto the report. Found by the live run, not fixed.
+- Through 0.6.0 the report does not record the served model ID or the token usage, although the README said it did. Found by the live run; fixed above, unreleased.
+- A run that ends in an error (for example the iteration cap) writes no report, so its usage is not recorded anywhere.
 
 ## [0.6.0] - 2026-11-22
 

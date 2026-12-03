@@ -19,6 +19,26 @@ export type AssessControlResult = {
   calledCollectors: Set<string>;
   /** Collector names whose evidence appears in the final judgment's evidenceCited. */
   citedCollectors: Set<string>;
+  /**
+   * What the LLM provider reported across this control's calls. Present only
+   * when the agent loop ran; a code-determined verdict makes no LLM call and
+   * carries none.
+   */
+  llm?: LlmRunRecord;
+};
+
+/**
+ * Per-control record of what the provider said it served and used. Token
+ * counts are sums over the calls that reported usage; `callsReportingUsage`
+ * says how many did, so a partial sum is never read as a total.
+ */
+export type LlmRunRecord = {
+  calls: number;
+  /** Distinct model ids the provider reported, in first-seen order. */
+  servedModels: string[];
+  callsReportingUsage: number;
+  inputTokens: number;
+  outputTokens: number;
 };
 
 /**
@@ -203,12 +223,31 @@ export async function assessControl(
     content: unknown;
   }> = [{ role: "user", content: buildInitialMessage(target, wording) }];
 
+  const llmRecord: LlmRunRecord = {
+    calls: 0,
+    servedModels: [],
+    callsReportingUsage: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+  };
+
   for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     const response = await llm.complete({
       systemPrompt,
       messages: messages as Parameters<typeof llm.complete>[0]["messages"],
       tools,
     });
+
+    llmRecord.calls += 1;
+    if (typeof response.model === "string" && response.model !== "" &&
+        !llmRecord.servedModels.includes(response.model)) {
+      llmRecord.servedModels.push(response.model);
+    }
+    if (response.usage !== undefined) {
+      llmRecord.callsReportingUsage += 1;
+      llmRecord.inputTokens += response.usage.inputTokens;
+      llmRecord.outputTokens += response.usage.outputTokens;
+    }
 
     messages.push({ role: "assistant", content: response.content });
 
@@ -349,6 +388,7 @@ export async function assessControl(
         iterations: iteration,
         calledCollectors,
         citedCollectors,
+        llm: llmRecord,
       };
     }
   }
