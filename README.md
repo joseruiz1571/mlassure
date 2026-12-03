@@ -4,7 +4,13 @@
 
 Agentic AI-control assurance. mlassure assesses AI systems against NIST SP 800-53 with a citation invariant, so a verdict that cites evidence the run never retrieved fails the run.
 
-Point it at an ML model and a control set; it collects evidence from AWS, runs an LLM judgment loop only where judgment is actually required, and emits verdicts where every claimed evidence ID traces back to something actually retrieved this run.
+**In plain words.** An LLM asked to grade compliance can cite evidence it never looked at. mlassure refuses any verdict that does, and it only asks the LLM where a judgment is actually needed.
+
+**What it has done.** mlassure ran the 741 assessments behind the [control-wording study](https://github.com/joseruiz1571/control-wording-study). Its evidence so far comes from recorded fixtures. It has not been run against a live AWS account.
+
+> **Status:** paused at 0.6.0 as a supporting project for [Colophon](https://github.com/joseruiz1571/colophon) and the [control-wording study](https://github.com/joseruiz1571/control-wording-study). Details in [Status](#status).
+
+Point it at an ML model and a control set; it collects evidence with deterministic collectors (today from recorded SageMaker-shaped fixtures; a live AWS provider is not built), runs an LLM judgment loop only where judgment is actually required, and emits verdicts where every claimed evidence ID traces back to something actually retrieved this run.
 
 **The citation invariant:** if a judgment cites evidence ID `X`, then `X` must exist in the evidence store for that run. The guard is fail-closed — a hallucinated ID throws `CitationError` before anything is returned.
 
@@ -14,7 +20,7 @@ Point it at an ML model and a control set; it collects evidence from AWS, runs a
 
 Most LLM-based compliance tools let the model reason freely about whether controls are satisfied. That produces confident-sounding verdicts with no verifiable link to the evidence behind them. MLAssure separates the concerns:
 
-- **Deterministic collectors** fetch raw evidence from AWS (or fixtures) — no LLM involved
+- **Deterministic collectors** fetch raw evidence from fixtures recorded in AWS shape — no LLM involved. A live AWS provider is deferred; see [Status](#status)
 - **Agent pattern tags** on each control determine whether LLM judgment is needed at all (`synthesis`, `sufficiency`, `correlation`) or whether the answer is deterministic (`deterministic`) or requires human attestation (`attestation`) — or, distinctly, whether the evidence needed simply doesn't exist for this target at assessment time (`insufficient-evidence`, which any pattern can reach if its collectors come back empty)
 - **Citation guard** rejects any judgment that cites evidence not retrieved in this run
 
