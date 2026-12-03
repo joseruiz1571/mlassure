@@ -7,15 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-One live run documented, and the bug it found fixed.
+Two live runs documented, and the bug the first one found fixed.
 
 ### Fixed
 
-- The report now records the model ID the provider says it served (`llmServedModels`) and the token usage it reports (`llmUsage`), for the run and for each control the model judged. Both are present only when the provider reports them, so a report from a code-determined run or a test double keeps its key set. Token counts are sums over the calls that reported usage, with the number of such calls beside them. No cost is derived. The terminal summary prints both when present. Unit-tested with a scripted model; not yet seen in a live report.
+- The report now records the model ID the provider says it served (`llmServedModels`) and the token usage it reports (`llmUsage`), for the run and for each control the model judged. Both are present only when the provider reports them, so a report from a code-determined run or a test double keeps its key set. Token counts are sums over the calls that reported usage, with the number of such calls beside them. No cost is derived. The terminal summary prints both when present. Unit-tested with a scripted model, and seen in one live report (below).
 
 ### Verified
 
 - One live `PoC-10.2` run on 2026-12-03 over the clean Proof-of-Control fixture, using the README's full-run command. Verdict `satisfied`; all five cited evidence items were retrieved in that run; `verify-bundle` exited 0. This covers one operator-supplied fixture stream. It is not a conformance claim about any system.
+- A second live run the same day, on the fix, over the same fixture. The report and the `PoC-10.2` result carry `llmServedModels` and `llmUsage`; the code-determined controls carry neither. Verdict `satisfied`; `verify-bundle` exited 0. The provider reported serving `claude-sonnet-4-6`, the requested alias itself and not a dated snapshot ID. Same limits as the first run.
 
 ### Known issues
 
