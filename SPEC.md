@@ -19,7 +19,7 @@ A **custody bundle** is a directory that holds everything one assessment run pro
 | Authenticity | an external signature over `manifest.json` (Cosign; key pair or keyless) | `manifest.sig.bundle` (outside the format, see §6) |
 | Tamper-evidence | any single-byte change in any covered file fails verification and names the file | checks V-9, V-10 |
 
-**What the format does not prove.** A bundle proves *who* produced *which bytes* and that they are *unaltered since*. It does not prove that the assessment methodology was sound, that the evidence collected was the right evidence, or that the judgments inside `report.json` are correct. Custody is provable; judgment is not. A signed bundle with a wrong verdict inside it verifies perfectly. Consumers MUST NOT describe a verified bundle as an "audit trail" of correctness; it is a custody trail of bytes.
+**What the format does not prove.** A bundle proves *who* produced *which bytes* and that they are *unaltered since*. It does not prove that the assessment methodology was sound, that the evidence collected was the right evidence, or that the judgments inside `report.json` are correct. Custody is provable; judgment is not. A signed bundle with a wrong verdict inside it verifies perfectly. Consumers MUST NOT describe a verified bundle as an "audit trail" of correctness; it is a custody trail of bytes. A verified bundle is also not shown to be the most recent run for its target: an older bundle still verifies, and nothing in the format marks it as superseded.
 
 **Scope of the claim.** The bundle evidences an *assessment run* — a batch process that read evidence and wrote a report. It is not evidence of the target system's runtime actions, and it makes no claim in any Proof-of-Control domain (C1–C6); its relationship to that standard is analysed in `docs/proof-of-control.md`.
 
@@ -208,7 +208,7 @@ Who holds the signing key determines what the signature is worth. With an operat
 
 ### 6.1 Time anchor: `rekor.json` and `verify-bundle --rekor`
 
-`rekor.json` is optional. A bundle without it verifies exactly as before. A bundle with it verifies under §5 without the flag; the flag is what checks the anchor. The reference command is:
+`rekor.json` is optional. A bundle without it verifies exactly as before. A bundle with it verifies under §5 without the flag; the flag is what checks the anchor. A relying party that depends on the anchor has to require `--rekor` in its own verification policy: without the flag an absent, invalid or removed `rekor.json` does not fail verification, so stripping the file from an anchored bundle goes unnoticed. The reference command is:
 
 ```bash
 mlassure verify-bundle <bundle> --rekor
@@ -278,7 +278,7 @@ The checkpoint is a signed note. Its body is three lines — origin, decimal tre
 
 These checks run only under `--rekor`, so they are not V-numbers and they are not in `fixtures/bundles/negative/`. A negative vector there is judged by `verify-bundle` without the flag; an anchor fault would not fail that command. The reference tests are `src/output/rekor.test.ts`. One of them re-verifies a real public-log entry, recorded in `fixtures/rekor/` (see that directory's README for the log index, what was submitted live, and what CI re-checks offline).
 
-Claim CC-4 is the narrow result: a manifest signed by key fingerprint I is included in the tree committed to by the configured log key, and that log key attests entry time T. `integratedTime` is covered by the signed entry timestamp, **not by the Merkle leaf**. Clock accuracy and honest timestamping remain log-operator assumptions. The verifier establishes neither consistency with a later head, global absence of forks, independent monitoring, nor freshness. It does not bind I to a person, OIDC identity or custody process. Tier 3 prerequisites are not established by this check; neither Proof-of-Control conformance nor Tier 3 custody is claimed. See `docs/proof-of-control.md`.
+Claim CC-4 is the narrow result: a manifest signed by key fingerprint I is included in the tree committed to by the configured log key, and that log key attests entry time T. `integratedTime` is covered by the signed entry timestamp, **not by the Merkle leaf**. Clock accuracy and honest timestamping remain log-operator assumptions. T is when the log says it integrated the entry. It is not the manifest's `createdAt`, an evidence item's `retrievedAt` or the time the assessment ran, and nothing bounds the interval between a run and its anchor: a manifest can be anchored long after it was written. The verifier establishes neither consistency with a later head, global absence of forks, independent monitoring, nor freshness. It does not bind I to a person, OIDC identity or custody process. Tier 3 prerequisites are not established by this check; neither Proof-of-Control conformance nor Tier 3 custody is claimed. See `docs/proof-of-control.md`.
 
 ---
 

@@ -381,6 +381,196 @@ describe("verify-bundle --rekor (synthetic log)", () => {
     const anchor = verifyRekorAnchor(dir, { rekorPublicKeyPem: log.publicPem });
     expect(anchor.errors.some((e) => e.startsWith("rekor manifest digest does not match manifest.json"))).toBe(true);
   });
+
+  // The cases below come from the 2026-10-07 adversarial review of PR #9
+  // (ISA "PR #9 review leftovers"). Each changes one boundary and keeps
+  // every other check valid, so no other rejection can stand in for it.
+
+  it("rejects only a leaf hash that is not the body's, with the proof, root and checkpoint valid for the wrong leaf", () => {
+    const { dir, art } = anchored();
+    const wrong = leafHash(Buffer.from("an entry that is not this body"));
+    const leaves = [leafHash(Buffer.from("other-0")), wrong, leafHash(Buffer.from("other-2")), leafHash(Buffer.from("other-3"))];
+    art.leafHash = wrong.toString("hex");
+    art.rootHash = merkleRoot(leaves).toString("hex");
+    art.hashes = inclusionProof(leaves, 1).map((h) => h.toString("hex"));
+    art.checkpoint = signCheckpointNote(checkpointBody("test-log.example", 4, Buffer.from(art.rootHash, "hex")), log.privateKey, "test-log.example");
+    rejectOnly(dir, art, "rekor leaf hash does not match the canonical body", true);
+  });
+
+  it("rejects only a recorded root the proof does not recompute to", () => {
+    const { dir, art } = anchored();
+    art.rootHash = "ab".repeat(32);
+    rejectOnly(dir, art, "rekor inclusion proof does not recompute to the recorded root", true);
+  });
+
+  const bodyHashChanges: Array<[string, (hash: { algorithm: string; value: string }) => void]> = [
+    ["value", (hash) => { hash.value = "cd".repeat(32); }],
+    ["algorithm", (hash) => { hash.algorithm = "sha512"; }],
+  ];
+  for (const [what, change] of bodyHashChanges) {
+    it(`rejects only a body hash ${what} that is not the manifest's, with the log layers re-signed`, () => {
+      const { dir, art } = anchored();
+      const body = JSON.parse(Buffer.from(art.canonicalBody, "base64").toString());
+      change(body.spec.data.hash);
+      relog(art, Buffer.from(JSON.stringify(body)), log);
+      rejectOnly(dir, art, "rekor canonical body hash does not match manifestSha256", what === "value");
+    });
+  }
+
+  it("rejects only a logID that is not the configured log key's, with the SET re-signed over it", () => {
+    const { dir, art } = anchored();
+    art.logID = "00".repeat(32);
+    art.signedEntryTimestamp = signEntryTimestamp(entryTimestampPayload(art.canonicalBody, art.integratedTime, art.logID, art.logIndex), log.privateKey);
+    rejectOnly(dir, art, "rekor logID", true);
+  });
+
+  const requiredMembers: Array<[keyof RekorArtifact, string]> = [
+    ["kind", "rekor.json is not an mlassure Rekor anchor"],
+    ["manifestSha256", "rekor.json manifestSha256 is not 64 lowercase hex"],
+    ["canonicalBody", "rekor.json canonicalBody is missing"],
+    ["leafHash", "rekor.json leafHash is not 64 lowercase hex"],
+    ["rootHash", "rekor.json rootHash is not 64 lowercase hex"],
+    ["logID", "rekor.json logID is not 64 lowercase hex"],
+    ["hashes", "rekor.json hashes must be an array"],
+    ["logIndex", "rekor.json logIndex is not a non-negative safe integer"],
+    ["treeSize", "rekor.json treeSize is not a positive safe integer"],
+    ["treeIndex", "rekor.json treeIndex is not a non-negative safe integer"],
+    ["integratedTime", "rekor.json integratedTime must be"],
+    ["identity", "rekor.json identity is not spki-sha256:<hex>"],
+    ["signedEntryTimestamp", "rekor.json signedEntryTimestamp is missing"],
+    ["checkpoint", "rekor.json checkpoint is missing"],
+  ];
+  for (const [member, reason] of requiredMembers) {
+    it(`names an absent ${member} and does not throw`, () => {
+      const { dir, art } = anchored();
+      delete (art as Partial<RekorArtifact>)[member];
+      rejectOnly(dir, art, reason);
+    });
+  }
+
+  const badIntegers: Array<["logIndex" | "treeSize" | "treeIndex" | "integratedTime", string, string]> = [
+    ["logIndex", "9007199254740993", "rekor.json logIndex is not a non-negative safe integer"],
+    ["logIndex", "-1", "rekor.json logIndex is not a non-negative safe integer"],
+    ["logIndex", "1.5", "rekor.json logIndex is not a non-negative safe integer"],
+    ["treeSize", "9007199254740993", "rekor.json treeSize is not a positive safe integer"],
+    ["treeSize", "4.5", "rekor.json treeSize is not a positive safe integer"],
+    ["treeIndex", "9007199254740993", "rekor.json treeIndex is not a non-negative safe integer"],
+    ["treeIndex", "-1", "rekor.json treeIndex is not a non-negative safe integer"],
+    ["integratedTime", "-1", "rekor.json integratedTime must be"],
+    ["integratedTime", "1791276989.5", "rekor.json integratedTime must be"],
+  ];
+  for (const [member, literal, reason] of badIntegers) {
+    it(`names ${member} ${literal} as not a usable integer`, () => {
+      const { dir, art } = anchored();
+      const text = JSON.stringify(art).replace(new RegExp(`"${member}":[0-9]+`), `"${member}":${literal}`);
+      expect(text).toContain(`"${member}":${literal}`);
+      writeFileSync(join(dir, "rekor.json"), text);
+      const r = verifyEvidenceBundle(dir, opts);
+      expect(r.ok).toBe(false);
+      expect(r.errors).toHaveLength(1);
+      expect(r.errors[0]).toStartWith(reason);
+      expect(r.rekor).toBeUndefined();
+    });
+  }
+
+  it("rejects a duplicate key in a log-signed body instead of letting the last one win", () => {
+    const { dir, art } = anchored();
+    const body = Buffer.from(art.canonicalBody, "base64").toString();
+    relog(art, Buffer.from(body.replace('"kind":"hashedrekord"', '"kind":"other","kind":"hashedrekord"')), log);
+    rejectOnly(dir, art, 'rekor canonical body cannot be parsed: duplicate object key "kind"');
+  });
+
+  it("rejects a log-signed body nested past the parser's limit, without a stack overflow", () => {
+    const { dir, art } = anchored();
+    relog(art, Buffer.from("[".repeat(300) + "]".repeat(300)), log);
+    rejectOnly(dir, art, "rekor canonical body cannot be parsed: JSON nesting exceeds 256");
+  });
+
+  it("rejects a log-signed body with no kind", () => {
+    const { dir, art } = anchored();
+    relog(art, Buffer.from("{}"), log);
+    rejectOnly(dir, art, "rekor canonical body is not a hashedrekord entry");
+  });
+
+  for (const spec of [7, null, [], { data: [], signature: "x" }, { data: { hash: null }, signature: { content: 5, publicKey: { content: {} } } }]) {
+    it(`returns a verdict, not an exception, for a hashedrekord spec of the wrong shape: ${JSON.stringify(spec)}`, () => {
+      const { dir, art } = anchored();
+      relog(art, Buffer.from(JSON.stringify({ apiVersion: "0.0.1", kind: "hashedrekord", spec })), log);
+      save(dir, art);
+      const r = verifyEvidenceBundle(dir, opts);
+      expect(r.ok).toBe(false);
+      expect(r.rekor).toBeUndefined();
+      expect(r.errors).toContain("rekor canonical body has no signature and public key");
+      expect(r.errors.every((e) => e.startsWith("rekor "))).toBe(true);
+    });
+  }
+
+  it("rejects a logged key that is malformed inside a PUBLIC KEY header", () => {
+    const { dir, art } = anchored();
+    const body = JSON.parse(Buffer.from(art.canonicalBody, "base64").toString());
+    body.spec.signature.publicKey.content = Buffer.from("-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----\n").toString("base64");
+    relog(art, Buffer.from(JSON.stringify(body)), log);
+    rejectOnly(dir, art, "rekor logged public key or artifact signature is not usable:");
+  });
+
+  it("rejects invalid UTF-8 in rekor.json itself without replacing bytes", () => {
+    const { dir, art } = anchored();
+    const bytes = Buffer.from(JSON.stringify({ ...art, note: "X" }));
+    writeFileSync(join(dir, "rekor.json"), bytes);
+    // Control: the extra member is accepted, so the byte below is the only fault.
+    expect(verifyEvidenceBundle(dir, opts).errors).toEqual([]);
+    bytes[bytes.indexOf('"note":"X"') + '"note":"'.length] = 0xff;
+    writeFileSync(join(dir, "rekor.json"), bytes);
+    const r = verifyEvidenceBundle(dir, opts);
+    expect(r.errors).toEqual(["rekor.json cannot be parsed: invalid UTF-8"]);
+    expect(r.rekor).toBeUndefined();
+  });
+
+  // What a success line may say. The verifier accepts a coherent fork and a
+  // re-signed time (the two limitation tests above); the output must keep
+  // saying so and must not grow a stronger claim.
+  const LIMITS = "No later-head consistency or independent monitoring verified. Not Proof-of-Control, and not a Tier 3 custody claim.";
+  const STRONGER = /independently witnessed|witnessed time|single history|append-only history|is Tier 3|Tier 3 (is )?established|has Proof-of-Control/i;
+
+  function cliSuccess(dir: string): string {
+    const keyPath = join(root, "limits.pub");
+    writeFileSync(keyPath, log.publicPem);
+    const proc = Bun.spawnSync(["bun", "src/cli/index.ts", "verify-bundle", dir, "--rekor", "--rekor-key", keyPath], { cwd: repoRoot });
+    expect(proc.exitCode).toBe(0);
+    return proc.stdout.toString();
+  }
+
+  it("the CLI states the same limits for a coherent fork as for the original", () => {
+    const { dir, art } = anchored();
+    const leaves = [leafHash(Buffer.from("fork")), Buffer.from(art.leafHash, "hex"), leafHash(Buffer.from("other-2")), leafHash(Buffer.from("other-3"))];
+    art.rootHash = merkleRoot(leaves).toString("hex");
+    art.hashes = inclusionProof(leaves, 1).map((h) => h.toString("hex"));
+    art.checkpoint = signCheckpointNote(checkpointBody("test-log.example", 4, Buffer.from(art.rootHash, "hex")), log.privateKey, "test-log.example");
+    save(dir, art);
+    const out = cliSuccess(dir);
+    expect(out).toContain(LIMITS);
+    expect(out).not.toMatch(STRONGER);
+  });
+
+  it("the CLI calls a re-signed time log-asserted and states the same limits", () => {
+    const { dir, art } = anchored();
+    art.integratedTime += 3600;
+    art.signedEntryTimestamp = signEntryTimestamp(entryTimestampPayload(art.canonicalBody, art.integratedTime, art.logID, art.logIndex), log.privateKey);
+    save(dir, art);
+    const out = cliSuccess(dir);
+    expect(out).toContain(`Log-asserted time: ${new Date(art.integratedTime * 1000).toISOString()}`);
+    expect(out).toContain(LIMITS);
+    expect(out).not.toMatch(STRONGER);
+  });
+
+  it("names a --rekor-key path that does not exist and exits 1", () => {
+    const { dir } = anchored();
+    const missing = join(root, "no-such-key.pem");
+    const proc = Bun.spawnSync(["bun", "src/cli/index.ts", "verify-bundle", dir, "--rekor", "--rekor-key", missing], { cwd: repoRoot });
+    expect(proc.exitCode).toBe(1);
+    expect(proc.stderr.toString()).toContain(`--rekor-key file does not exist: ${missing}`);
+    expect(proc.stdout.toString()).not.toContain("verify-bundle: OK");
+  });
 });
 
 describe("verify-bundle --rekor (public Rekor entry, recorded 2026-10-06)", () => {
@@ -436,6 +626,17 @@ describe("verify-bundle --rekor (public Rekor entry, recorded 2026-10-06)", () =
     expect(out).toContain("neither was the comparison");
     expect(out).toContain("Not Proof-of-Control");
     expect(out).not.toMatch(/has Proof-of-Control/);
+  });
+
+  it("the CLI says the recorded anchor is not later-head consistency, monitoring or a Tier 3 custody claim", () => {
+    const dir = copyPositive();
+    writeFileSync(join(dir, "rekor.json"), readFileSync(RECORDED));
+    const proc = Bun.spawnSync(["bun", "src/cli/index.ts", "verify-bundle", dir, "--rekor"], { cwd: repoRoot });
+    const out = proc.stdout.toString();
+    expect(proc.exitCode).toBe(0);
+    expect(out).toContain("Log-asserted time: 2026-10-06T08:56:29.000Z");
+    expect(out).toContain("No later-head consistency or independent monitoring verified. Not Proof-of-Control, and not a Tier 3 custody claim.");
+    expect(out).not.toMatch(/independently witnessed|witnessed time|single history|append-only history|is Tier 3|Tier 3 (is )?established|has Proof-of-Control/i);
   });
 
   it("a checkpoint signed by some other key is not accepted as Rekor's", () => {

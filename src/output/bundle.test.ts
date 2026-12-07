@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   writeEvidenceBundle,
   verifyEvidenceBundle,
@@ -547,5 +547,56 @@ describe("verifyEvidenceBundle (M6) — interoperability checks", () => {
     const m = writeEvidenceBundle(report, dir, { createdAt: "2026-09-25T00:00:00.000Z" });
     expect(m.createdAt).toBe("2026-09-25T00:00:00.000Z");
     expect(verifyEvidenceBundle(dir).ok).toBe(true);
+  });
+
+  // From the 2026-10-07 adversarial review of PR #9 (ISA "PR #9 review
+  // leftovers"): two guards that worked and had no test of their own.
+
+  /** Re-manifest report.json after rewriting it, so only its content is at fault. */
+  function remanifestReport(dir: string): void {
+    const buf = readFileSync(join(dir, "report.json"));
+    tamperManifest(dir, (m) => {
+      const files = m.files.map((f) =>
+        f.path === "report.json"
+          ? { ...f, sha256: createHash("sha256").update(buf).digest("hex"), bytes: buf.byteLength }
+          : f
+      );
+      const meta = {
+        bundleFormatVersion: m.bundleFormatVersion,
+        algorithm: m.algorithm,
+        createdAt: m.createdAt,
+        targetName: m.targetName,
+        controlSetVersion: m.controlSetVersion,
+      };
+      return { ...m, files, rootHash: computeRootHash(meta, files) };
+    });
+  }
+
+  for (const value of ["null", "[]", "7", "true", '"text"']) {
+    it(`V-11: a report.json whose top-level value is ${value} is named, with its digest and the root recomputed`, () => {
+      const dir = freshDir();
+      writeEvidenceBundle(makeReport().report, dir);
+      writeFileSync(join(dir, "report.json"), value);
+      remanifestReport(dir);
+      const r = verifyEvidenceBundle(dir);
+      expect(r.ok).toBe(false);
+      expect(r.errors).toEqual(["report.json cannot be parsed: top-level value is not an object"]);
+    });
+  }
+
+  it("invalid UTF-8 in manifest.json is a manifest parse failure, not a replaced byte", () => {
+    const dir = freshDir();
+    writeEvidenceBundle(makeReport().report, dir);
+    const manifestPath = join(dir, "manifest.json");
+    const bytes = Buffer.from(readFileSync(manifestPath, "utf-8").replace(/^\{/, '{\n  "note": "X",'));
+    writeFileSync(manifestPath, bytes);
+    // Control: the extra member is accepted, so the byte below is the only fault.
+    expect(verifyEvidenceBundle(dir).errors).toEqual([]);
+    bytes[bytes.indexOf('"note": "X"') + '"note": "'.length] = 0xff;
+    writeFileSync(manifestPath, bytes);
+    const r = verifyEvidenceBundle(dir);
+    expect(r.ok).toBe(false);
+    expect(r.rootHash).toBeNull();
+    expect(r.errors).toEqual(["manifest.json is not valid JSON: invalid UTF-8"]);
   });
 });
