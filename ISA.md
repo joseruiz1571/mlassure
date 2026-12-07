@@ -1,7 +1,7 @@
 ---
 task: mlassure 1.0 course — M8c red-team follow-ups: cited verdicts, scope in the report, sequence windows
 slug: mlassure-1-0-course
-phase: complete
+phase: learn
 progress: 79/79
 mode: algorithm
 started: 2026-09-25T07:30:00Z
@@ -13,6 +13,9 @@ principal_stated_goal_signal: 1
 principal_stated_goal_locked: 2026-09-25T07:30:00Z
 context_sufficient: true
 prior_phase_note: "M0–M7 + 0.5.0 complete. 2026-09-27: M8 opened on Jose's call for shape (b), the generic EvidenceProvider (sections at the end of this file)."
+iteration: 2
+resumed_at: 2026-12-07T05:36:30.280Z
+resumed_from_phase: complete
 ---
 
 ## Problem
@@ -533,6 +536,8 @@ Deliver a working TypeScript project at `~/Desktop/GitHub/mlassure/` with a pass
 | ISC-237 | file | Read README.md | Implementation Ledger updated | Read |
 
 ## Decisions
+
+- D-auto-2026-12-07T05:36:30.280Z: Auto-resumed from complete to learn at 2026-12-07T05:36:30.280Z — iteration 2
 
 ## M3 Features (M3c)
 
@@ -1548,6 +1553,8 @@ Jose asked on 2026-12-06, in his words, to "proceed with your recommendation": p
 
 Test and documentation work on a paused project. No verifier behavior changes, no release, no tag.
 
+The work is commit `dba6d1f` on branch `test/pr9-review-leftovers`: `src/output/rekor.test.ts` (42 tests added), `src/output/bundle.test.ts` (6 added), `scripts/check-rekor-mutations.ts` (four guards added, and the fix to how it disables a guard), `SPEC.md`, `fixtures/rekor/README.md` and `CHANGELOG.md`. No file under `src/` other than the two test files changed.
+
 ### Criteria
 
 - [x] ISC-RL-1: a `leafHash` that is not the hash of the canonical body is rejected for that cause alone, when the proof, recorded root, checkpoint and signed entry timestamp are all valid for the wrong leaf. Falsifier: isolated test; the test fails when the guard is removed. Evidence: `rekor.test.ts` "rejects only a leaf hash that is not the body's…" (library and CLI exit 1); mutation script "leaf hash binding" passes
@@ -1574,6 +1581,7 @@ Test and documentation work on a paused project. No verifier behavior changes, n
 - 2026-12-06 (mutation script): adding the body-hash guard showed that the script disabled a guard by writing `if (false && a || b)`, which still tests `b`. The script now wraps the whole condition. The four original guards have no `||`, so the 2026-10-08 results stand.
 - 2026-12-06 (not ported): the review's expired-certificate and wrong-issuer cases go through the same PEM-header guard as the self-signed certificate test, an origin-mismatch test has nothing to test because the origin is not checked against a configuration (SPEC §6.1 says so), and no external RFC 6962 vector was added. The provenance tag on citations suggested in an earlier comparison with the Janus guardrail was not built and is not planned.
 - 2026-12-06 (criteria format): these criteria keep this file’s inline Falsifier and Evidence form instead of a Test Strategy table, to match every section above.
+- 2026-12-06 (independent check): a checker that did not write the tests reran the suite, the mutation script and five removals of its own, and found each criterion proven, with three weaknesses. All three were taken: the five wrongly shaped `spec` cases now assert the whole two-error verdict in order (ISC-RL-6), the banned-wording pattern gained "history is single" (ISC-RL-9), and the fixture README gained the command that repeats the key comparison, since the review that first reported the match is not in this repository (ISC-RL-13).
 - 2026-12-06 (SPEC wording): the three added sentences state limits and add no requirement on a writer or verifier. The format version did not move.
 
 ### Not yet verified

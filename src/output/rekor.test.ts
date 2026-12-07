@@ -500,8 +500,10 @@ describe("verify-bundle --rekor (synthetic log)", () => {
       const r = verifyEvidenceBundle(dir, opts);
       expect(r.ok).toBe(false);
       expect(r.rekor).toBeUndefined();
-      expect(r.errors).toContain("rekor canonical body has no signature and public key");
-      expect(r.errors.every((e) => e.startsWith("rekor "))).toBe(true);
+      // The whole verdict, in order: nothing else may stand in for these two.
+      expect(r.errors).toHaveLength(2);
+      expect(r.errors[0]).toStartWith("rekor canonical body hash does not match manifestSha256 (algorithm undefined, value undefined)");
+      expect(r.errors[1]).toBe("rekor canonical body has no signature and public key");
     });
   }
 
@@ -530,7 +532,7 @@ describe("verify-bundle --rekor (synthetic log)", () => {
   // re-signed time (the two limitation tests above); the output must keep
   // saying so and must not grow a stronger claim.
   const LIMITS = "No later-head consistency or independent monitoring verified. Not Proof-of-Control, and not a Tier 3 custody claim.";
-  const STRONGER = /independently witnessed|witnessed time|single history|append-only history|is Tier 3|Tier 3 (is )?established|has Proof-of-Control/i;
+  const STRONGER = /independently witnessed|witnessed time|single history|history is single|append-only history|is Tier 3|Tier 3 (is )?established|has Proof-of-Control/i;
 
   function cliSuccess(dir: string): string {
     const keyPath = join(root, "limits.pub");
@@ -636,7 +638,7 @@ describe("verify-bundle --rekor (public Rekor entry, recorded 2026-10-06)", () =
     expect(proc.exitCode).toBe(0);
     expect(out).toContain("Log-asserted time: 2026-10-06T08:56:29.000Z");
     expect(out).toContain("No later-head consistency or independent monitoring verified. Not Proof-of-Control, and not a Tier 3 custody claim.");
-    expect(out).not.toMatch(/independently witnessed|witnessed time|single history|append-only history|is Tier 3|Tier 3 (is )?established|has Proof-of-Control/i);
+    expect(out).not.toMatch(/independently witnessed|witnessed time|single history|history is single|append-only history|is Tier 3|Tier 3 (is )?established|has Proof-of-Control/i);
   });
 
   it("a checkpoint signed by some other key is not accepted as Rekor's", () => {

@@ -32,7 +32,11 @@ CI does not contact Rekor, does not perform a keyless Fulcio/OIDC signing, and d
 
 The default public key is embedded in `src/output/rekor-key.ts`; a test compares it byte-for-byte with the PEM here and runs the built Node CLI from outside the repository. Its SPKI SHA-256 is `c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d`. The CLI attributes verification to that full fingerprint and to vendored/custom trust, never to the unsigned note label alone. Rotation requires a reviewed key update.
 
-The PEM here has a second source. It is byte-identical to `targets/rekor.pub` in the Sigstore root-signing repository (`github.com/sigstore/root-signing`). The adversarial review of PR #9 reported that match on 2026-10-07, and it was compared again on 2026-12-06 against that repository's `main` at `5213ce1` (file SHA-256 `dce5ef715502ec9f3cdfd11f8cc384b31a6141023d3e7595e9908a81cb6241bd`). This corroborates the key beyond the API fetch above. It is not a verification of the TUF metadata chain, a revocation decision or a key-ceremony audit.
+The PEM here has a second source. It is byte-identical to `targets/rekor.pub` in the Sigstore root-signing repository (`github.com/sigstore/root-signing`). The adversarial review of PR #9 reported that match on 2026-10-07, and it was compared again on 2026-12-06 against that repository's `main` at `5213ce1` (file SHA-256 `dce5ef715502ec9f3cdfd11f8cc384b31a6141023d3e7595e9908a81cb6241bd`). This corroborates the key beyond the API fetch above. It is not a verification of the TUF metadata chain, a revocation decision or a key-ceremony audit. To repeat the comparison (no output means identical):
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/sigstore/root-signing/main/targets/rekor.pub" | cmp - fixtures/rekor/rekor.sigstore.dev.pub.pem
+```
 
 Run `bun scripts/check-rekor-mutations.ts` to verify that removing each checkpoint-signature, SET-signature, artifact-signature, identity-binding, leaf-hash, recorded-root, body-hash or log-id guard makes its isolated negative fail. The script changes a disposable copy only and first requires an unmodified passing baseline. Ordinary CI runs the regressions through `bun test`; the mutation experiment is a separate command.
 
