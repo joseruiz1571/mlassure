@@ -7,9 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Two live runs documented, and the bug the first one found fixed.
+Two live runs documented, and the bug the first one found fixed. Regression tests and stated limits carried over from the 2026-10-07 adversarial review of PR #9; no verifier behavior changed.
+
+### Added
+
+- 48 regression tests for verifier guards that worked and had no test of their own, taken from the review's regression plan. In `verify-bundle --rekor`: a leaf hash that is not the body's, a recorded root the proof does not recompute to, a body hash that is not the manifest's, and a log id that is not the configured key's are each rejected with every other check kept valid; each absent member and each unusable integer in `rekor.json` is named; a canonical body with a duplicate key, deep nesting, no `kind` or wrongly typed members returns a verdict and never throws; invalid UTF-8 in `rekor.json` is refused. In `verify-bundle`: invalid UTF-8 in `manifest.json` is refused, and a `report.json` whose top-level value is not an object is named. The `--rekor` success output is pinned to its stated limits for the recorded anchor, a coherent fork and a re-signed time.
+- `scripts/check-rekor-mutations.ts` now removes eight guards, up from four, and each removal is caught by its isolated test.
+
+### Changed
+
+- SPEC.md states three limits it did not: a relying party that depends on the time anchor has to require `--rekor` itself (§6.1), a verified bundle is not shown to be the latest run (§1), and nothing bounds the time between a run and its anchor (§6.1). No requirement on a writer or verifier changed, and the format version did not move.
+- `fixtures/rekor/README.md` records a second source for the vendored Rekor public key: it is byte-identical to the Sigstore root-signing repository's copy.
 
 ### Fixed
+
+- `scripts/check-rekor-mutations.ts` disabled a guard by prefixing its condition with `false &&`, which leaves the right-hand side of an `||` condition live. It now wraps the whole condition. The four original guards have no `||`, so their earlier results stand.
 
 - The report now records the model ID the provider says it served (`llmServedModels`) and the token usage it reports (`llmUsage`), for the run and for each control the model judged. Both are present only when the provider reports them, so a report from a code-determined run or a test double keeps its key set. Token counts are sums over the calls that reported usage, with the number of such calls beside them. No cost is derived. The terminal summary prints both when present. Unit-tested with a scripted model, and seen in one live report (below).
 

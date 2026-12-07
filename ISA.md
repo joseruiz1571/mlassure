@@ -5,7 +5,7 @@ phase: complete
 progress: 79/79
 mode: algorithm
 started: 2026-09-25T07:30:00Z
-updated: 2026-12-03T15:30:00Z
+updated: 2026-12-07T05:45:00Z
 project: mlassure
 principal_stated_goal: "pick up mlassure, chart a course forward to 1.0 within the context of my other relevant work, im going to bed, don't stop to ask for permissions, push ahead as much as possible, leave me a list of blockers i need to help with, you have 4 hours to reflect, pick and direction, polan out the work, and move forward, the linux foundaiton ltds proof of control work and repository is really relevant here"
 principal_stated_goal_source: prompt
@@ -533,6 +533,7 @@ Deliver a working TypeScript project at `~/Desktop/GitHub/mlassure/` with a pass
 | ISC-237 | file | Read README.md | Implementation Ledger updated | Read |
 
 ## Decisions
+
 
 ## M3 Features (M3c)
 
@@ -1541,3 +1542,46 @@ One run, not repeated, made at commit `1729184` on branch `fix/record-served-mod
 - Repeatability. Two runs agree on the verdict, over one fixture and one model.
 - The partial-usage path, where only some calls report usage. Both calls reported it, so that path is unit-tested only.
 - That the judgment is right. Reading: the rationale still calls the matching "one-to-one" while listing two assumptions for M-2, two for M-3 and three for M-5. It does not repeat the first run's link from `sha-256` to M-4. The question of whether the fixture meets the wording stays with the owner.
+
+## PR #9 review leftovers (2026-12-06)
+
+Jose asked on 2026-12-06, in his words, to "proceed with your recommendation": port what the 2026-10-07 adversarial review of PR #9 asked for and the repo did not yet hold, so the review's PDF and evidence archive can be deleted without losing anything. That review was AI-assisted: its PDF names OpenAI Codex as author, it read head `d545c7b`, and it ran 32 probes and four mutations. It was not a human third-party attestation and is not counted as the 8.1.5 second party. Its findings F1 to F6 were answered in `3bfc377` (see the follow-up section above). A check of every finding against `main` at `25b6674` on 2026-12-06 found the guards in place and these regression cases, stated limits and one provenance note still missing.
+
+Test and documentation work on a paused project. No verifier behavior changes, no release, no tag.
+
+The work is commit `dba6d1f` on branch `test/pr9-review-leftovers`: `src/output/rekor.test.ts` (42 tests added), `src/output/bundle.test.ts` (6 added), `scripts/check-rekor-mutations.ts` (four guards added, and the fix to how it disables a guard), `SPEC.md`, `fixtures/rekor/README.md` and `CHANGELOG.md`. No file under `src/` other than the two test files changed.
+
+### Criteria
+
+- [x] ISC-RL-1: a `leafHash` that is not the hash of the canonical body is rejected for that cause alone, when the proof, recorded root, checkpoint and signed entry timestamp are all valid for the wrong leaf. Falsifier: isolated test; the test fails when the guard is removed. Evidence: `rekor.test.ts` "rejects only a leaf hash that is not the body's…" (library and CLI exit 1); mutation script "leaf hash binding" passes
+- [x] ISC-RL-2: a recorded `rootHash` that the proof does not recompute to is rejected for that cause alone. Falsifier: isolated test; the test fails when the guard is removed. Evidence: `rekor.test.ts` "rejects only a recorded root the proof does not recompute to"; mutation script "recorded root" passes
+- [x] ISC-RL-3: a canonical body whose hash value or algorithm does not match `manifestSha256` is rejected for that cause alone, with the log layers re-signed around the changed body. Falsifier: isolated test; the test fails when the guard is removed. Evidence: `rekor.test.ts` "rejects only a body hash value…" and "…algorithm…"; mutation script "body hash binding" passes
+- [x] ISC-RL-4: a `logID` that is not the configured log key's is rejected for that cause alone, with the signed entry timestamp re-signed over the wrong id. Falsifier: isolated test; the test fails when the guard is removed. Evidence: `rekor.test.ts` "rejects only a logID that is not the configured log key's…"; mutation script "log id binding" passes
+- [x] ISC-RL-5: each absent required member of `rekor.json` yields its named shape error, with no exception. Falsifier: one test per member. Evidence: `rekor.test.ts`, 14 "names an absent …" cases, each one error with its named prefix and no anchor
+- [x] ISC-RL-16: an unsafe, negative or fractional integer member of `rekor.json` yields its named shape error, with no exception. Falsifier: one test per case. Evidence: `rekor.test.ts`, 9 "names … as not a usable integer" cases over `logIndex`, `treeSize`, `treeIndex` and `integratedTime`
+- [x] ISC-RL-6: a canonical body with a duplicate key, nesting past 256, no `kind`, or wrongly typed members, and a logged key that is malformed inside a valid PEM header, each yield a failed verdict with no anchor and no exception. Falsifier: unit tests. Evidence: `rekor.test.ts`: duplicate key, 300-level nesting, `{}`, five wrongly shaped `spec` values, and a malformed key inside a `PUBLIC KEY` header
+- [x] ISC-RL-7: invalid UTF-8 in `rekor.json` is refused, not replaced. Falsifier: unit test that fails when the strict decode is made lenient. Evidence: `rekor.test.ts` "rejects invalid UTF-8 in rekor.json itself…", with a control that the same file verifies with a valid byte. With the decode made lenient in a scratch copy, this test failed, nothing else did
+- [x] ISC-RL-17: invalid UTF-8 in `manifest.json` is refused, not replaced. Falsifier: unit test that fails when the strict decode is made lenient. Evidence: `bundle.test.ts` "invalid UTF-8 in manifest.json is a manifest parse failure…", with the same control. With the decode made lenient in a scratch copy, this test failed, nothing else did
+- [x] ISC-RL-8: a `report.json` whose top-level value is not an object, with its digest and the root recomputed, fails with `report.json cannot be parsed: top-level value is not an object`. Falsifier: unit test; the test fails when the guard is removed. Evidence: `bundle.test.ts`, five top-level values (`null`, `[]`, `7`, `true`, `"text"`). With the guard disabled in a scratch copy, all five failed and nothing else did
+- [x] ISC-RL-9: the `--rekor` success output states that no later-head consistency or independent monitoring was verified and that it is not a Tier 3 custody claim, for the recorded anchor, for a coherent fork and for a re-signed time, and never says the time was independently witnessed or the history is single. Falsifier: CLI spawn tests. Evidence: three CLI tests in `rekor.test.ts` (recorded anchor, coherent fork, re-signed time). Removing either disclaimer sentence from the CLI in a scratch copy failed all three
+- [x] ISC-RL-10: `bun scripts/check-rekor-mutations.ts` also removes the leaf-hash, recorded-root, body-hash and logID guards, and each removal is caught by its isolated test. Falsifier: run the script. Evidence: `bun scripts/check-rekor-mutations.ts`: baseline and eight removals pass. The script's way of disabling a guard was fixed first (see Decisions)
+- [x] ISC-RL-11: a `--rekor-key` path that does not exist exits 1 and names the path. Falsifier: CLI spawn test. Evidence: `rekor.test.ts` "names a --rekor-key path that does not exist and exits 1"
+- [x] ISC-RL-12: SPEC states three relying-party limits: a deployment that needs the anchor must require `--rekor` itself, a verified bundle is not shown to be the latest run, and nothing bounds the time between a run and its anchor. Falsifier: Read. Evidence: SPEC §1 (latest run) and §6.1 (require `--rekor`; the interval between run and anchor)
+- [x] ISC-RL-13: `fixtures/rekor/README.md` records that the vendored log key was compared with the Sigstore root-signing repository's copy, with the date, who checked, and that this is not a TUF chain verification. Falsifier: Read. Evidence: `fixtures/rekor/README.md`, the paragraph beginning "The PEM here has a second source"; compared by the DA on 2026-12-06 with `cmp` against root-signing `main` at `5213ce1`, identical
+- [x] ISC-RL-14: full suite green and typecheck clean, with no pre-existing test edited. Falsifier: `bun test`, `bun run typecheck`, the diff of the test files. Evidence: `bun test` 476 pass / 3 skip / 0 fail, 479 tests, 24 files (428 pass before, 48 added); `tsc --noEmit` clean; the test-file diff is additions plus one widened import
+- [x] ISC-RL-15: branch pushed, PR open against `main`, CI green, not merged, no tag. Falsifier: the PR URL and its checks. Evidence: PR #13 is open against `main` from `test/pr9-review-leftovers`; the CI `test` job passed on `9fccb72`; not merged, and no tag was made
+
+### Decisions
+
+- 2026-12-06 (scope): tests and stated limits only. Two things the review raised are left for Jose because they change his wording or the tool's output: the phrase "a Tier 3 time-anchoring path" in `docs/proof-of-control.md` §6 (the upstream comment text), and the CLI hint that prints `--key cosign.pub` with no note that a key shipped inside a bundle proves nothing.
+- 2026-12-06 (mutation script): adding the body-hash guard showed that the script disabled a guard by writing `if (false && a || b)`, which still tests `b`. The script now wraps the whole condition. The four original guards have no `||`, so the 2026-10-08 results stand.
+- 2026-12-06 (not ported): the review's expired-certificate and wrong-issuer cases go through the same PEM-header guard as the self-signed certificate test, an origin-mismatch test has nothing to test because the origin is not checked against a configuration (SPEC §6.1 says so), and no external RFC 6962 vector was added. The provenance tag on citations suggested in an earlier comparison with the Janus guardrail was not built and is not planned.
+- 2026-12-06 (criteria format): these criteria keep this file’s inline Falsifier and Evidence form instead of a Test Strategy table, to match every section above.
+- 2026-12-06 (independent check): a checker that did not write the tests reran the suite, the mutation script and five removals of its own, and found each criterion proven, with three weaknesses. All three were taken: the five wrongly shaped `spec` cases now assert the whole two-error verdict in order (ISC-RL-6), the banned-wording pattern gained "history is single" (ISC-RL-9), and the fixture README gained the command that repeats the key comparison, since the review that first reported the match is not in this repository (ISC-RL-13).
+- 2026-12-06 (stray file): commit `9fccb72` also added a generated `ISA.html`, an HTML rendering of this file made by a local tool and swept in by a broad `git add`. The next commit removes it. It held nothing this file does not. A squash merge keeps it out of the history of `main`.
+- 2026-12-06 (SPEC wording): the three added sentences state limits and add no requirement on a writer or verifier. The format version did not move.
+
+### Not yet verified
+
+- The Docker image was not rebuilt, so the embedded-key path is still tested through the built Node CLI only.
+- Everything listed under "Not yet verified (M9)" above still stands. These tests pin what the verifier already refuses; none of them is a consistency proof, a witness check or a second party's run.

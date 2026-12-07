@@ -31,6 +31,26 @@ const mutations = [
     guard: "if (id !== art.identity) {",
     test: "rejects only an identity mismatch, with all three signatures valid",
   },
+  {
+    name: "leaf hash binding",
+    guard: "if (computedLeaf !== art.leafHash) {",
+    test: "rejects only a leaf hash that is not the body's, with the proof, root and checkpoint valid for the wrong leaf",
+  },
+  {
+    name: "recorded root",
+    guard: 'if (recomputed !== null && recomputed.toString("hex") !== art.rootHash) {',
+    test: "rejects only a recorded root the proof does not recompute to",
+  },
+  {
+    name: "body hash binding",
+    guard: 'if (algorithm !== "sha256" || value !== art.manifestSha256) {',
+    test: "rejects only a body hash value that is not the manifest's, with the log layers re-signed",
+  },
+  {
+    name: "log id binding",
+    guard: 'if (logId !== "" && logId !== art.logID) {',
+    test: "rejects only a logID that is not the configured log key's, with the SET re-signed over it",
+  },
 ];
 
 try {
@@ -54,7 +74,9 @@ try {
     if (pristine.split(mutation.guard).length !== 2) {
       throw new Error(`expected exactly one ${mutation.name} guard; update the mutation after refactoring`);
     }
-    writeFileSync(source, pristine.replace(mutation.guard, mutation.guard.replace("if (", "if (false && ")));
+    // Parenthesize the whole condition: `false && a || b` would still test b.
+    const disabled = mutation.guard.replace("if (", "if (false && (").replace(/\) \{$/, ")) {");
+    writeFileSync(source, pristine.replace(mutation.guard, disabled));
     const result = run();
     const output = `${result.stdout}\n${result.stderr}`;
     const namedFailure = output.split("\n").some((line) => line.includes("(fail)") && line.includes(mutation.test));
