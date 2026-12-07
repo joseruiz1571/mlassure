@@ -1,7 +1,7 @@
 ---
 task: mlassure 1.0 course — M8c red-team follow-ups: cited verdicts, scope in the report, sequence windows
 slug: mlassure-1-0-course
-phase: learn
+phase: complete
 progress: 79/79
 mode: algorithm
 started: 2026-09-25T07:30:00Z
@@ -13,9 +13,6 @@ principal_stated_goal_signal: 1
 principal_stated_goal_locked: 2026-09-25T07:30:00Z
 context_sufficient: true
 prior_phase_note: "M0–M7 + 0.5.0 complete. 2026-09-27: M8 opened on Jose's call for shape (b), the generic EvidenceProvider (sections at the end of this file)."
-iteration: 2
-resumed_at: 2026-12-07T05:36:30.280Z
-resumed_from_phase: complete
 ---
 
 ## Problem
@@ -537,7 +534,6 @@ Deliver a working TypeScript project at `~/Desktop/GitHub/mlassure/` with a pass
 
 ## Decisions
 
-- D-auto-2026-12-07T05:36:30.280Z: Auto-resumed from complete to learn at 2026-12-07T05:36:30.280Z — iteration 2
 
 ## M3 Features (M3c)
 
@@ -1573,7 +1569,7 @@ The work is commit `dba6d1f` on branch `test/pr9-review-leftovers`: `src/output/
 - [x] ISC-RL-12: SPEC states three relying-party limits: a deployment that needs the anchor must require `--rekor` itself, a verified bundle is not shown to be the latest run, and nothing bounds the time between a run and its anchor. Falsifier: Read. Evidence: SPEC §1 (latest run) and §6.1 (require `--rekor`; the interval between run and anchor)
 - [x] ISC-RL-13: `fixtures/rekor/README.md` records that the vendored log key was compared with the Sigstore root-signing repository's copy, with the date, who checked, and that this is not a TUF chain verification. Falsifier: Read. Evidence: `fixtures/rekor/README.md`, the paragraph beginning "The PEM here has a second source"; compared by the DA on 2026-12-06 with `cmp` against root-signing `main` at `5213ce1`, identical
 - [x] ISC-RL-14: full suite green and typecheck clean, with no pre-existing test edited. Falsifier: `bun test`, `bun run typecheck`, the diff of the test files. Evidence: `bun test` 476 pass / 3 skip / 0 fail, 479 tests, 24 files (428 pass before, 48 added); `tsc --noEmit` clean; the test-file diff is additions plus one widened import
-- [ ] ISC-RL-15: branch pushed, PR open against `main`, CI green, not merged, no tag. Falsifier: the PR URL and its checks.
+- [x] ISC-RL-15: branch pushed, PR open against `main`, CI green, not merged, no tag. Falsifier: the PR URL and its checks. Evidence: PR #13 is open against `main` from `test/pr9-review-leftovers`; the CI `test` job passed on `9fccb72`; not merged, and no tag was made
 
 ### Decisions
 
@@ -1582,6 +1578,7 @@ The work is commit `dba6d1f` on branch `test/pr9-review-leftovers`: `src/output/
 - 2026-12-06 (not ported): the review's expired-certificate and wrong-issuer cases go through the same PEM-header guard as the self-signed certificate test, an origin-mismatch test has nothing to test because the origin is not checked against a configuration (SPEC §6.1 says so), and no external RFC 6962 vector was added. The provenance tag on citations suggested in an earlier comparison with the Janus guardrail was not built and is not planned.
 - 2026-12-06 (criteria format): these criteria keep this file’s inline Falsifier and Evidence form instead of a Test Strategy table, to match every section above.
 - 2026-12-06 (independent check): a checker that did not write the tests reran the suite, the mutation script and five removals of its own, and found each criterion proven, with three weaknesses. All three were taken: the five wrongly shaped `spec` cases now assert the whole two-error verdict in order (ISC-RL-6), the banned-wording pattern gained "history is single" (ISC-RL-9), and the fixture README gained the command that repeats the key comparison, since the review that first reported the match is not in this repository (ISC-RL-13).
+- 2026-12-06 (stray file): commit `9fccb72` also added a generated `ISA.html`, an HTML rendering of this file made by a local tool and swept in by a broad `git add`. The next commit removes it. It held nothing this file does not. A squash merge keeps it out of the history of `main`.
 - 2026-12-06 (SPEC wording): the three added sentences state limits and add no requirement on a writer or verifier. The format version did not move.
 
 ### Not yet verified
