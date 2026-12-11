@@ -2,17 +2,33 @@
 
 [![ci](https://github.com/joseruiz1571/mlassure/actions/workflows/ci.yml/badge.svg)](https://github.com/joseruiz1571/mlassure/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-Agentic AI-control assurance. mlassure assesses AI systems against NIST SP 800-53 with a citation invariant, so a verdict that cites evidence the run never retrieved fails the run.
+> **Status: Completed Reference Implementation (Archived at v0.6.1)**
+> This repository is frozen as a worked reference implementation and specification archive. It is not maintained as a production CLI. Where its citation-guard, scope-disclosure and custody patterns fit, they may be carried into community workflows in [GRCEngClub/claude-grc-engineering](https://github.com/GRCEngClub/claude-grc-engineering). The writing continues on [Controlled Vocabulary](https://controlledvocabulary.substack.com).
 
-**In plain words.** An LLM asked to grade compliance can cite evidence it never looked at. mlassure refuses any verdict that does, and it only asks the LLM where a judgment is actually needed.
+mlassure assesses AI systems against NIST SP 800-53 with a citation invariant, so a verdict that cites evidence the run never retrieved fails the run.
 
-**What it has done.** mlassure ran the 741 assessments behind the [control-wording study](https://github.com/joseruiz1571/control-wording-study). Its evidence so far comes from recorded fixtures. It has not been run against a live AWS account.
+## What this repository demonstrates
 
-> **Status:** paused at 0.6.0 as a supporting project for [Colophon](https://github.com/joseruiz1571/colophon) and the [control-wording study](https://github.com/joseruiz1571/control-wording-study). Details in [Status](#status).
+1. **Pattern-routed judgment.** Each control carries one of five pattern tags (`deterministic`, `attestation`, `synthesis`, `sufficiency`, `correlation`), and the tag decides whether an LLM is asked at all. A `deterministic` control runs a TypeScript check and an `attestation` control returns `insufficient-evidence`, both with no LLM call.
+2. **A fail-closed `CitationGuard` over the SHA-256 `EvidenceStore`.** Every evidence ID a judgment cites must exist in the store for that run, and a `satisfied` or `partially-satisfied` verdict that cites nothing is refused.
+3. **Authority-controlled `tagProvenance` and tamper-evident custody bundles.** The bundle format has its own specification ([`SPEC.md`](SPEC.md)), one positive and twenty single-fault negative conformance vectors in [`fixtures/bundles/`](fixtures/bundles/README.md), Cosign signing of the manifest, and an optional Rekor time anchor (claim CC-4).
 
-Point it at an ML model and a control set; it collects evidence with deterministic collectors (today from recorded SageMaker-shaped fixtures; a live AWS provider is not built), runs an LLM judgment loop only where judgment is actually required, and emits verdicts where every claimed evidence ID traces back to something actually retrieved this run.
+## Scope and known limits
 
-**The citation invariant:** if a judgment cites evidence ID `X`, then `X` must exist in the evidence store for that run. The guard is fail-closed — a hallucinated ID throws `CitationError` before anything is returned.
+- **Fixtures, not a live cloud.** The SageMaker NIST SP 800-53 controls run against recorded local fixtures. The live AWS provider (M4) was deferred on purpose and is not built, and mlassure has not been run against a live AWS account.
+- **Operator-supplied streams.** The `poc-evidence` family runs against local JSONL streams, and each control's `notAssessed` field says what was not assessed.
+- **Custody is not correctness.** A passing citation guard and a signed manifest show what was retrieved and that it is unaltered. They do not show that the LLM's reasoning was right.
+- **Use so far.** mlassure ran the 741 assessments behind the [control-wording study](https://github.com/joseruiz1571/control-wording-study), and two live `PoC-10.2` runs over the clean fixture stream on 2026-12-03.
+
+## Related writing and full history
+
+- [`IMPLEMENTATION.md`](IMPLEMENTATION.md): the milestone ledger, M0 to M9, and what each mechanism does.
+- [`SPEC.md`](SPEC.md) and [`fixtures/schemas/bundle-manifest.schema.json`](fixtures/schemas/bundle-manifest.schema.json): the custody bundle format and its manifest schema.
+- [`docs/proof-of-control.md`](docs/proof-of-control.md): how the format lines up against the Proof-of-Control standard.
+- [`CHANGELOG.md`](CHANGELOG.md): every release.
+- [Controlled Vocabulary](https://controlledvocabulary.substack.com): the essays this work came from.
+
+**The citation invariant:** if a judgment cites evidence ID `X`, then `X` must exist in the evidence store for that run. The guard is fail-closed: a hallucinated ID throws `CitationError` before anything is returned.
 
 ---
 
@@ -70,7 +86,7 @@ bun run dev -- assess \
 
 Every report now records what produced it: the model alias requested, the dated snapshot ID Anthropic actually served, the configured temperature, per-run token usage, the replica index under `--repeat`, and each control's exact intent text as given to the agent. A verdict you can't reproduce is a verdict you can't defend; these fields are what a second run needs to be a fair comparison.
 
-**Gap found 2026-12-03, fixed on `main` after 0.6.0:** the live `PoC-10.2` run's report holds the requested model alias, the temperature and the control intent, but not the served model ID or the token usage named above. The provider returned both and nothing copied them onto the report. The report now carries `llmServedModels` and `llmUsage`, for the run and for each control the model judged, whenever the provider reports them. This is unit-tested with a scripted model, and one live run on 2026-12-03 over the clean fixture showed both fields on the report and on the `PoC-10.2` result, and on no code-determined control. In that run the provider reported serving `claude-sonnet-4-6`, the same string as the requested alias and not a dated snapshot ID. The 0.6.0 release does not have the fields.
+**Gap found 2026-12-03, fixed in 0.6.1:** the live `PoC-10.2` run's report holds the requested model alias, the temperature and the control intent, but not the served model ID or the token usage named above. The provider returned both and nothing copied them onto the report. The report now carries `llmServedModels` and `llmUsage`, for the run and for each control the model judged, whenever the provider reports them. This is unit-tested with a scripted model, and one live run on 2026-12-03 over the clean fixture showed both fields on the report and on the `PoC-10.2` result, and on no code-determined control. In that run the provider reported serving `claude-sonnet-4-6`, the same string as the requested alias and not a dated snapshot ID. The 0.6.0 release does not have the fields; 0.6.1 does.
 
 ---
 
@@ -273,35 +289,9 @@ M3a added SC-7, RA-3, and CA-7 by reusing existing collectors and patterns — z
 
 ## Status
 
-**Paused at 0.6.0 as a supporting project.** It is maintained when [Colophon](https://github.com/joseruiz1571/colophon) or the [control-wording study](https://github.com/joseruiz1571/control-wording-study) needs it, and it takes bug fixes. No feature work is scheduled.
+**Archived at v0.6.1 as a completed reference implementation.** The repository is read-only and nothing here is maintained. Each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
-Shipped through 0.6.0: citation guard, evidence store, agent loop, OSCAL Assessment Results, auditor narrative, eight NIST SP 800-53 controls, attestation and deterministic bypasses, Docker, tag provenance, the custody chain (standalone spec, conformance vectors, Proof-of-Control crosswalk), the generic evidence provider, the Proof-of-Control control family, and the Rekor time anchor (claim CC-4). One live `PoC-10.2` run was made on 2026-12-03 over the clean fixture stream: verdict `satisfied`, bundle verified, served model and token usage not recorded (see the known gap under [Reproducibility flags](#reproducibility-flags-040)). A second live run over the same fixture, made the same day to check the fix, also gave `satisfied` and recorded both. It is one operator-supplied fixture stream, not a conformance claim about any system, and two runs are not a measure of repeatability. Not done: a live run over any stream that is not the clean fixture. M4 (live AWS read-only provider) is post-1.0. Milestone write-up: [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
-
-| Milestone | Status |
-|-----------|--------|
-| M0: scaffold (types, control loader, fixture provider, evidence store) | Shipped v0.1.0 |
-| M1: agent loop, citation guard, drift-monitoring end-to-end | Shipped v0.1.0 |
-| M2: OSCAL Assessment Results writer, auditor narrative renderer, confidence-as-coverage | Shipped (M2a-c, 2026-06-24) |
-| M3a: 5→8 controls, second insufficient-evidence mechanism | Shipped, live-verified (2026-07-19) |
-| M3b: attestation-pattern LLM bypass | Shipped, unit-verified (2026-07-19) |
-| M3c: output-layer pattern/provenance awareness | Shipped, unit-verified (2026-07-19) |
-| M3d: deterministic-pattern LLM bypass (SC-28, SC-7) | Shipped, live-verified (2026-07-19) |
-| M3e: Docker packaging | Shipped, live-verified (2026-07-23) |
-| M3f: tag provenance (directional migration records, authority-controlled) | Shipped, unit-verified (2026-07-22) |
-| M3g: custody chain (evidence bundle, verify-bundle, Cosign signing) | Shipped, live-verified (2026-07-22) |
-| 0.4.0: reproducibility flags + run metadata (model/temperature/repeat, served-model + usage capture, control intent on reports) | Shipped, unit-verified (2026-08-30); served model and usage did not reach the report through 0.6.0 (found 2026-12-03; fixed on `main`, unit-tested, seen in one live report) |
-| 0.5.0 / M5–M7: release hygiene, custody chain [`SPEC.md`](SPEC.md) + conformance vectors + strict-parse and algorithm-id checks, [Proof-of-Control crosswalk](docs/proof-of-control.md) | Shipped, unit-verified (2026-09-25) |
-| M8a: generic `EvidenceProvider` (SageMaker becomes one family; behavior unchanged) | Shipped v0.6.0 (PR #3) |
-| M8b: Proof-of-Control control family (six controls over an evidence-token stream; see [Assessing Proof-of-Control evidence](#assessing-proof-of-control-evidence)) | Shipped v0.6.0 (PR #4), unit-verified; two live `PoC-10.2` runs over the clean fixture (2026-12-03), served model and token usage recorded on the second only |
-| M8c: red-team follow-ups (uncited conformance verdicts refused, scope on PoC reports, windowed sequences) | Shipped v0.6.0 (PR #7) |
-| M9: Rekor time anchor (`rekor.json`, `verify-bundle --rekor`, claim CC-4). Not a Tier 3 custody claim and not Proof-of-Control | Shipped v0.6.0, unit-verified against a recorded public-log entry (2026-10-06) |
-| M4: live AWS read-only provider | Post-1.0 — deferred 2026-08-14: the demand story is OSCAL/ISO 42001-shaped, not AWS-shaped |
-
----
-
-## Maintenance posture
-
-Single maintainer, best-effort. Issues and pull requests are read; response time is not guaranteed.
+Shipped through 0.6.1: citation guard, evidence store, agent loop, OSCAL Assessment Results, auditor narrative, eight NIST SP 800-53 controls, attestation and deterministic bypasses, Docker, tag provenance, the custody chain (standalone spec, conformance vectors, Proof-of-Control crosswalk), the generic evidence provider, the Proof-of-Control control family, and the Rekor time anchor (claim CC-4). One live `PoC-10.2` run was made on 2026-12-03 over the clean fixture stream: verdict `satisfied`, bundle verified, served model and token usage not recorded (see the gap under [Reproducibility flags](#reproducibility-flags-040)). A second live run over the same fixture, made the same day to check the fix, also gave `satisfied` and recorded both. It is one operator-supplied fixture stream, not a conformance claim about any system, and two runs are not a measure of repeatability. Not done: a live run over any stream that is not the clean fixture. M4 (live AWS read-only provider) was deferred on 2026-08-14 and is not built. Milestone ledger: [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
 
 ---
 

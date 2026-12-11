@@ -1,11 +1,11 @@
 ---
 task: mlassure 1.0 course — M8c red-team follow-ups: cited verdicts, scope in the report, sequence windows
 slug: mlassure-1-0-course
-phase: complete
-progress: 79/79
+phase: verify
+progress: 85/88
 mode: algorithm
 started: 2026-09-25T07:30:00Z
-updated: 2026-12-07T05:45:00Z
+updated: 2026-12-11T19:20:00Z
 project: mlassure
 principal_stated_goal: "pick up mlassure, chart a course forward to 1.0 within the context of my other relevant work, im going to bed, don't stop to ask for permissions, push ahead as much as possible, leave me a list of blockers i need to help with, you have 4 hours to reflect, pick and direction, polan out the work, and move forward, the linux foundaiton ltds proof of control work and repository is really relevant here"
 principal_stated_goal_source: prompt
@@ -1585,3 +1585,33 @@ The work is commit `dba6d1f` on branch `test/pr9-review-leftovers`: `src/output/
 
 - The Docker image was not rebuilt, so the embedded-key path is still tested through the built Node CLI only.
 - Everything listed under "Not yet verified (M9)" above still stands. These tests pin what the verifier already refuses; none of them is a consistency proof, a witness check or a second party's run.
+
+## Archive release 0.6.1 (opened 2026-12-11)
+
+Jose's call, 2026-12-11: close mlassure as a completed reference implementation and archive the repository. The work on `main` since 0.6.0 ships as a last release, the README says what the repository shows and where it stops, and the milestone table moves to `IMPLEMENTATION.md`. No runtime code changes in this section.
+
+The request named the release 0.6.0. That tag and its GitHub release already exist (2026-11-22, on `7c6e039`) and `main` is ten commits past it with one fix and 48 tests unreleased, so the last release is numbered 0.6.1 and the 0.6.0 tag is left where it is.
+
+### Criteria
+
+- [x] ISC-AR-1: the README opens with a status callout that says the repository is a completed reference implementation, archived, and not maintained, and says where its patterns may be carried and where the writing continues, without promising either. Falsifier: Read the first screen. Evidence: `README.md` lines 5 to 6
+- [x] ISC-AR-2: the README states what the repository shows in three numbered points (pattern-routed judgment, the fail-closed citation guard over the evidence store, tag provenance with custody bundles), each naming a mechanism that exists in `src/` or `fixtures/`. Falsifier: Read, then find each named mechanism. Evidence: `README.md` "What this repository demonstrates"; `src/guard/citation-guard.ts`, `src/store/evidence-store.ts`, `fixtures/bundles/` (one positive, twenty negative)
+- [x] ISC-AR-3: the README states three limits: SageMaker controls ran on recorded fixtures and no live AWS provider exists, the Proof-of-Control family reads operator-supplied streams and discloses what was not assessed, and custody is not correctness. Falsifier: Read. Evidence: `README.md` "Scope and known limits"
+- [x] ISC-AR-4: every row of the milestone table that stood in the README is in `IMPLEMENTATION.md` with its dates, pull request numbers and status notes unchanged, and the README no longer carries the table. Falsifier: diff the rows of the old README against the new file. Evidence: 17 rows moved by script, one anchor rewritten to point back at the README, one row added for 0.6.1
+- [x] ISC-AR-5: `package.json` and `CHANGELOG.md` agree on 0.6.1, dated 2026-12-11, and the changelog section holds everything that was under Unreleased plus the README change. Falsifier: Read both. Evidence: `package.json` line 3; `CHANGELOG.md` section `[0.6.1] - 2026-12-11` and its compare link
+- [x] ISC-AR-6: the suite and typecheck are as they were before the edits, and every internal link and code path in `README.md` and `IMPLEMENTATION.md` resolves. Falsifier: `bun test`, `bun run typecheck`, a link check. Evidence: 476 pass, 3 skip, 0 fail before and after; `tsc --noEmit` clean; 83 links and paths checked across the README, the ledger and the changelog, one broken, in an old changelog entry that names a file renamed in M8a and is left as history
+- [ ] ISC-AR-7: the change is merged to `main`, tagged `v0.6.1`, and published as a GitHub release. Falsifier: `git tag`, the releases page
+- [ ] ISC-AR-8: merged branches are deleted from origin and `study/logging-patches` is kept, because the control-wording study links to it. Falsifier: `git branch -r`
+- [ ] ISC-AR-9: the repository is archived on GitHub. Falsifier: the repository page reads archived
+
+### Decisions
+
+- 2026-12-11 (version): 0.6.1, not a second 0.6.0. Moving a published tag would change what an existing release points at.
+- 2026-12-11 (citation guard, read only): on `main`, and in 0.6.0, `validateCitations` throws `UncitedVerdictError` when a `satisfied` or `partially-satisfied` judgment cites nothing (`src/guard/citation-guard.ts` line 50, added in M8c). The other three verdicts may cite nothing by design, since nothing to retrieve is a legitimate finding. Six tests name the error.
+- 2026-12-11 (`SECURITY.md`): it said reports are read and fixes land on `main`, which stops being true once the repository is archived. It now says the repository is archived, no version is supported and no fixes will be released. The warning about evidence bundles is kept.
+- 2026-12-11 (wording): the README heading reads "demonstrates", not "proves", and the status callout says the patterns may be carried into the GRC Engineering Club toolkit where they fit. Nothing has been ported yet, so the README does not say that work continues there.
+- 2026-12-11 (order): merge, tag, release, branch cleanup, then archive, all on the same day on Jose's instruction to finish the repository. The closing essays come after, and the README can take their links by unarchiving for one commit.
+
+### Not yet verified
+
+- ISC-AR-7 to ISC-AR-9 are closed by steps taken after this file's last commit, so their evidence is the repository itself: the `v0.6.1` tag and release, the branch list, and the archived banner.
