@@ -5,9 +5,9 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.1] - 2026-12-11
 
-Two live runs documented, and the bug the first one found fixed. Regression tests and stated limits carried over from the 2026-10-07 adversarial review of PR #9; no verifier behavior changed.
+The final release. After it the repository is archived as a completed reference implementation. Two live runs documented, and the bug the first one found fixed. Regression tests and stated limits carried over from the 2026-10-07 adversarial review of PR #9; no verifier behavior changed.
 
 ### Added
 
@@ -16,6 +16,8 @@ Two live runs documented, and the bug the first one found fixed. Regression test
 
 ### Changed
 
+- README rewritten as a completed reference implementation: a status callout, what the repository shows, and its scope and known limits. The milestone table moved to `IMPLEMENTATION.md`, with its dates, pull request numbers and status notes unchanged. No code changed for this.
+- `SECURITY.md` says the repository is archived, that no version is supported, and that no fixes will be released.
 - SPEC.md states three limits it did not: a relying party that depends on the time anchor has to require `--rekor` itself (§6.1), a verified bundle is not shown to be the latest run (§1), and nothing bounds the time between a run and its anchor (§6.1). No requirement on a writer or verifier changed, and the format version did not move.
 - `fixtures/rekor/README.md` records a second source for the vendored Rekor public key: it is byte-identical to the Sigstore root-signing repository's copy.
 
@@ -189,7 +191,7 @@ Releases the work that had been on `main` since October: the generic evidence pr
 - M0 scaffold: CLI, shared types, control loader, fixture provider, and evidence store (9b00bbf).
 - M1: Anthropic tool-use loop, fail-closed citation guard, and the assessment runner (b247cdd).
 
-[Unreleased]: https://github.com/joseruiz1571/mlassure/compare/v0.6.0...HEAD
+[0.6.1]: https://github.com/joseruiz1571/mlassure/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/joseruiz1571/mlassure/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/joseruiz1571/mlassure/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/joseruiz1571/mlassure/compare/v0.3.0...v0.4.0

@@ -1,6 +1,33 @@
 # Implementation ledger
 
-Milestone-by-milestone record of what is implemented, what is partial, and what is still design. It used to live in the README; it is kept here in full so that file can stay a front door. Current index: [Status](README.md#status).
+Milestone-by-milestone record of what is implemented, what is partial, and what is still design. It used to live in the README; it is kept here in full so that file can stay a front door. Where the project stands now: [Status](README.md#status).
+
+## Milestone status
+
+This table lived in the README until 0.6.1. Dates, pull request numbers and status notes are as they stood there.
+
+| Milestone | Status |
+|-----------|--------|
+| M0: scaffold (types, control loader, fixture provider, evidence store) | Shipped v0.1.0 |
+| M1: agent loop, citation guard, drift-monitoring end-to-end | Shipped v0.1.0 |
+| M2: OSCAL Assessment Results writer, auditor narrative renderer, confidence-as-coverage | Shipped (M2a-c, 2026-06-24) |
+| M3a: 5→8 controls, second insufficient-evidence mechanism | Shipped, live-verified (2026-07-19) |
+| M3b: attestation-pattern LLM bypass | Shipped, unit-verified (2026-07-19) |
+| M3c: output-layer pattern/provenance awareness | Shipped, unit-verified (2026-07-19) |
+| M3d: deterministic-pattern LLM bypass (SC-28, SC-7) | Shipped, live-verified (2026-07-19) |
+| M3e: Docker packaging | Shipped, live-verified (2026-07-23) |
+| M3f: tag provenance (directional migration records, authority-controlled) | Shipped, unit-verified (2026-07-22) |
+| M3g: custody chain (evidence bundle, verify-bundle, Cosign signing) | Shipped, live-verified (2026-07-22) |
+| 0.4.0: reproducibility flags + run metadata (model/temperature/repeat, served-model + usage capture, control intent on reports) | Shipped, unit-verified (2026-08-30); served model and usage did not reach the report through 0.6.0 (found 2026-12-03; fixed on `main`, unit-tested, seen in one live report) |
+| 0.5.0 / M5–M7: release hygiene, custody chain [`SPEC.md`](SPEC.md) + conformance vectors + strict-parse and algorithm-id checks, [Proof-of-Control crosswalk](docs/proof-of-control.md) | Shipped, unit-verified (2026-09-25) |
+| M8a: generic `EvidenceProvider` (SageMaker becomes one family; behavior unchanged) | Shipped v0.6.0 (PR #3) |
+| M8b: Proof-of-Control control family (six controls over an evidence-token stream; see [Assessing Proof-of-Control evidence](README.md#assessing-proof-of-control-evidence)) | Shipped v0.6.0 (PR #4), unit-verified; two live `PoC-10.2` runs over the clean fixture (2026-12-03), served model and token usage recorded on the second only |
+| M8c: red-team follow-ups (uncited conformance verdicts refused, scope on PoC reports, windowed sequences) | Shipped v0.6.0 (PR #7) |
+| M9: Rekor time anchor (`rekor.json`, `verify-bundle --rekor`, claim CC-4). Not a Tier 3 custody claim and not Proof-of-Control | Shipped v0.6.0, unit-verified against a recorded public-log entry (2026-10-06) |
+| 0.6.1: served model and token usage on the report, 48 regression tests and three stated limits carried over from the PR #9 review, README rewritten as a completed reference implementation | Shipped v0.6.1 (2026-12-11), the final release before the repository was archived |
+| M4: live AWS read-only provider | Post-1.0 — deferred 2026-08-14: the demand story is OSCAL/ISO 42001-shaped, not AWS-shaped |
+
+## What each mechanism does
 
 *Which mechanisms described in the essay series are implemented, which are partial, and which are still design. Updated at each milestone.*
 
@@ -55,7 +82,7 @@ Milestone-by-milestone record of what is implemented, what is partial, and what 
 
 - **Reproducibility and run metadata** — assessments now record their own provenance, motivated by the control-wording variance study (whose runs needed fair cross-run comparison). `AssessmentReport` gains `llmModel`, `llmTemperature`, and `replica`; each `ControlResult` carries `controlIntent`, the exact control wording the agent was given (`src/runner/assessment-runner.ts`). The provider captures what Anthropic actually served — dated snapshot ID and per-call token usage — rather than only what was requested (`src/llm/anthropic-provider.ts`). New CLI flags: `--report` (AssessmentReport JSON to a path), `--model`, `--temperature` (0 is valid, guarded against `??`/falsy swallowing), and `--repeat N` (replicas with `-rNN` output suffixes). `MLASSURE_MODEL`, documented in `.env.example` since M1 but previously unread, is now honored; `ANTHROPIC_WORKSPACE_ID` optionally sets the `anthropic-workspace-id` header for identity-linked keys. Provider config covered by new unit tests (`src/llm/anthropic-provider.test.ts`).
 
-**Implemented (M8b, 2026-09-27, unreleased)**
+**Implemented (M8b, 2026-09-27, shipped v0.6.0)**
 
 - **Proof-of-Control control family** — a second provider family, `poc-evidence` (`src/providers/poc-evidence.ts`), chosen by the target file's `family`. Four deterministic checks (`src/providers/poc-evidence-rules.ts`, registered in `src/agent/deterministic-checks.ts`), one attestation control, one synthesis control over the disclosure. Prompt sentences that named SageMaker come from the provider now; the SageMaker text is unchanged and pinned by the parity test, and a second pinned capture proves no SageMaker vocabulary reaches a Proof-of-Control prompt. See [Assessing Proof-of-Control evidence](README.md#assessing-proof-of-control-evidence).
 
